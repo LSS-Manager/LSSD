@@ -14167,6 +14167,9 @@ a.ui-button:active,
 .min-text-w {
     min-width: 10ch;
 }
+.vehicle_caption {
+    word-break: break-word;
+}
 .break-word-label {
     text-align: start;
     white-space: wrap;
