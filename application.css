@@ -10600,6 +10600,10 @@ body.bigMap #main_navbar {
     height: fit-content;
     width: fit-content;
 }
+.radio_message_close {
+    height: fit-content;
+    width: fit-content;
+}
 .vehicle_overview .building_list_fms {
     margin-top: 3px;
 }
@@ -14160,7 +14164,7 @@ a.ui-button:active,
 }
 .mission_building_label {
     display: block;
-    width: 100%;
+    width: fit-content;
     margin-bottom: 0;
     word-break: break-word;
 }
@@ -14174,7 +14178,7 @@ a.ui-button:active,
     text-align: start;
     white-space: wrap;
     word-break: break-word;
-    min-width: 10ch;
+    min-width: 6ch;
 }
 .short-name {
     display: block;
@@ -14202,6 +14206,31 @@ a.ui-button:active,
 .sn-100 {
     max-width: 100%;
     /* set the visible width, when limited by parent element */
+}
+@media (max-width: 767px) {
+    .short-name {
+        display: block;
+        /* needed for width */
+        white-space: nowrap;
+        /* single line */
+        overflow: hidden;
+        /* hide overflow */
+        text-overflow: ellipsis;
+        /* show "..." */
+        min-width: 6ch;
+    }
+    .sn-20 {
+        max-width: 12ch;
+        /* set the visible width */
+    }
+    .sn-30 {
+        max-width: 18ch;
+        /* set the visible width */
+    }
+    .sn-40 {
+        max-width: 24ch;
+        /* set the visible width */
+    }
 }
 .searchHelperInvisble,
 .mission_alliance_distance_hide,
