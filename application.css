@@ -14191,12 +14191,20 @@ a.ui-button:active,
     /* show "..." */
     min-width: 10ch;
 }
+.radio_message .short-name {
+    display: inline-block;
+    /* needed for width */
+}
 .sn-20 {
     max-width: 20ch;
     /* set the visible width */
 }
 .sn-30 {
     max-width: 30ch;
+    /* set the visible width */
+}
+.sn-35 {
+    max-width: 35ch;
     /* set the visible width */
 }
 .sn-40 {
@@ -14225,6 +14233,10 @@ a.ui-button:active,
     }
     .sn-30 {
         max-width: 18ch;
+        /* set the visible width */
+    }
+    .sn-35 {
+        max-width: 21ch;
         /* set the visible width */
     }
     .sn-40 {
@@ -17190,8 +17202,7 @@ tr.hidden {
     width: fit-content;
 }
 .radio_message {
-    display: flex;
-    flex-direction: row;
+    display: list-item;
     margin-bottom: 5px;
 }
 .tooltip-inner {
