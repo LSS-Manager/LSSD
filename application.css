@@ -10549,17 +10549,30 @@ body.bigMap #main_navbar {
     content: '';
 }
 #map,
-#patrolMap {
+#patrolMap,
+#projected_map {
     height: 550px;
 }
 #map img,
-#patrolMap img {
+#patrolMap img,
+#projected_map img {
     max-width: none;
 }
 #map label,
-#patrolMap img {
+#patrolMap label,
+#projected_map label {
     width: auto;
     display: inline;
+}
+.iframe_map_container {
+    height: 650px;
+}
+.iframe_map_container label {
+    width: auto;
+    display: inline;
+}
+.iframe_map_container img {
+    max-width: none;
 }
 .mission_vehicle_state {
     max-height: 20px;
@@ -16729,6 +16742,39 @@ span.speed-label {
 .refit-template-section {
     margin-bottom: 15px;
 }
+.patrol-filter {
+    margin-top: 10px;
+}
+.patrol-filter .patrol-filter-toggle {
+    color: inherit;
+    text-decoration: none;
+}
+.patrol-filter .patrol-filter-toggle:focus:not(:focus-visible) {
+    outline: none;
+}
+.patrol-filter .patrol-filter-toggle .caret {
+    transform: rotate(180deg);
+}
+.patrol-filter .patrol-filter-toggle.collapsed .caret {
+    transform: none;
+}
+.patrol-filter .patrol-filter-field {
+    margin-bottom: 10px;
+}
+.patrol-filter .patrol-filter-footer {
+    gap: 10px;
+}
+.patrol-filter .bs-actionsbox .bs-select-all {
+    display: none;
+}
+.patrol-filter .bs-actionsbox .bs-deselect-all {
+    width: 100%;
+}
+.patrol-routes-filter {
+    max-width: 300px;
+    margin-top: 10px;
+    margin-bottom: 10px;
+}
 .tick {
     transition: opacity 0.2s ease;
 }
@@ -16937,9 +16983,22 @@ body.dark .well.hospital-boost-active {
 }
 .poi-filters li label {
     background: #fff;
+    cursor: pointer;
 }
 .poi-filters li a {
     background: #fff;
+    cursor: pointer;
+}
+.gen-filters {
+    background: #fff;
+}
+.gen-filters li label {
+    background: #fff;
+    cursor: pointer;
+}
+.gen-filters li a {
+    background: #fff;
+    cursor: pointer;
 }
 .dark .poi-filters {
     background: #505050 !important;
@@ -16950,6 +17009,18 @@ body.dark .well.hospital-boost-active {
     color: #ddd !important;
 }
 .dark .poi-filters li a {
+    background: #505050 !important;
+    color: #ddd !important;
+}
+.dark .gen-filters {
+    background: #505050 !important;
+    color: #ddd !important;
+}
+.dark .gen-filters li label {
+    background: #505050 !important;
+    color: #ddd !important;
+}
+.dark .gen-filters li a {
     background: #505050 !important;
     color: #ddd !important;
 }
@@ -16982,6 +17053,14 @@ body.dark .well.hospital-boost-active {
     display: flex;
     align-items: flex-start;
 }
+.virtual-item.success {
+    background-color: #00bc8c;
+    color: #ffffff;
+}
+.al-building-list-item.success {
+    background-color: #00bc8c;
+    color: #ffffff;
+}
 .checkbox-menu {
     position: absolute;
     border: 1px solid lightgray;
@@ -16990,10 +17069,8 @@ body.dark .well.hospital-boost-active {
     max-height: 300px;
 }
 .map-filters-container {
-    position: absolute;
-    top: 10px;
-    right: 25px;
-    z-index: 899;
+    border: 0px !important;
+    z-index: 999;
 }
 .map-filters-btn {
     width: 44px;
@@ -17007,6 +17084,7 @@ body.dark .well.hospital-boost-active {
     width: auto;
 }
 .mapkit-map-filters {
+    position: absolute;
     margin-top: 30px !important;
     left: 25px !important;
     right: 0px !important;
@@ -17026,7 +17104,7 @@ body.dark .well.hospital-boost-active {
     background: #c7c7c7 !important;
 }
 .checkbox-menu li label {
-    display: block;
+    display: block !important;
     padding: 3px 10px;
     clear: both;
     font-weight: normal;
@@ -17047,11 +17125,21 @@ body.dark .well.hospital-boost-active {
     background-color: #cbcbff;
     font-weight: bold;
 }
+.filter_list__element:hover,
 .checkbox-menu li label:hover,
 .checkbox-menu li label:focus {
     background-color: #99a0a4;
 }
-.dark .checkbox-menu li label:hover .dark .checkbox-menu li label:focus {
+.dark
+    .filter_list__element:hover
+    .dark
+    .checkbox-menu
+    li
+    label:hover
+    .dark
+    .checkbox-menu
+    li
+    label:focus {
     color: #333;
     background-color: #99a0a4 !important;
 }
@@ -17176,7 +17264,7 @@ tr.hidden {
     position: fixed;
     bottom: 20px;
     right: 20px;
-    z-index: 999;
+    z-index: 1000;
     display: none;
     cursor: pointer;
 }
@@ -17190,6 +17278,32 @@ tr.hidden {
 .btn-red {
     background-color: #c56360 !important;
     color: #0f0f0f !important;
+}
+.al-building-list-item {
+    display: flex;
+    flex-wrap: nowrap;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px 12px;
+    border-bottom: 1px solid #eee;
+}
+.al-building-list-main-info {
+    display: flex;
+    flex-wrap: nowrap;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+}
+.running-extensions {
+    display: flex;
+    flex-direction: column;
+}
+.running-educations {
+    display: flex;
+    flex-direction: column;
 }
 .popover {
     background-color: #fafafa;
@@ -17213,6 +17327,960 @@ tr.hidden {
 }
 .tooltip {
     z-index: 10000;
+}
+.rankpass {
+    --bg: #fafafa;
+    --panel: #fff;
+    --card: #fff;
+    --card-locked: #f5f5f5;
+    --card-current: #f3faf3;
+    --line: #ddd;
+    --line-2: #ccc;
+    --line-soft: #eee;
+    --text: #333;
+    --muted: #737373;
+    --dim: #737373;
+    --green: #5cb85c;
+    --green-dark: #398439;
+    --green-text: #3c763d;
+    --red: #c9302c;
+    --btn-bg: #fff;
+    --btn-border: #ccc;
+    --btn-hover-bg: #e6e6e6;
+    --btn-hover-border: #adadad;
+    --btn-text: #333;
+    --close: #999;
+    --close-hover: #333;
+    --track: #f5f5f5;
+    --seg: #e5e5e5;
+    --node-bg: #fff;
+    --locked-num: #999;
+    --gain-bg: #dff0d8;
+    --gain-border: #d6e9c6;
+    --gain-none-bg: #f5f5f5;
+    --gain-none-border: #e3e3e3;
+    --err-bg: #f2dede;
+    --err-border: #ebccd1;
+    --err-text: #a94442;
+    --card-shadow: rgba(0, 0, 0, 0.08);
+    --card-w: 208px;
+    --gap: 28px;
+}
+.rankpass,
+.rankpass * {
+    box-sizing: border-box;
+}
+.rankpass {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-size: 14px;
+}
+.rankpass button {
+    font: inherit;
+    color: inherit;
+}
+.rankpass button:focus-visible,
+.rankpass .viewport:focus-visible {
+    outline: 2px solid #66afe9;
+    outline-offset: 3px;
+}
+.rankpass .display {
+    font-weight: 500;
+}
+.rankpass .app {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.rankpass header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 24px 40px 16px;
+    border-bottom: 1px solid var(--line-soft);
+}
+.rankpass .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.rankpass .brand-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    background: var(--red);
+    display: grid;
+    place-items: center;
+}
+.rankpass .brand h1 {
+    margin: 0;
+    font-size: 36px;
+    font-weight: 500;
+    line-height: 1.1;
+}
+.rankpass .brand p {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--muted);
+}
+.rankpass .icon-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 4px;
+    border: 1px solid var(--btn-border);
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+}
+.rankpass .icon-btn:hover {
+    background: var(--btn-hover-bg);
+    border-color: var(--btn-hover-border);
+}
+.rankpass #close {
+    border: 0;
+    background: transparent;
+    color: var(--close);
+}
+.rankpass #close:hover {
+    color: var(--close-hover);
+    background: transparent;
+}
+.rankpass .icon-btn.round {
+    border-radius: 999px;
+}
+.rankpass .hero {
+    padding: 24px 40px 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px 48px;
+    align-items: flex-end;
+}
+.rankpass .hero-main {
+    flex: 999 1 520px;
+    min-width: 0;
+}
+.rankpass .eyebrow {
+    font-size: 13px;
+    color: var(--muted);
+}
+.rankpass .rank-name {
+    font-size: 30px;
+    line-height: 1.1;
+    margin: 2px 0 0;
+}
+.rankpass .bar-meta {
+    margin-top: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-variant-numeric: tabular-nums;
+}
+.rankpass .bar-meta .big {
+    font-size: 22px;
+    font-weight: 700;
+}
+.rankpass .bar-meta .of,
+.rankpass .bar-meta .pct {
+    color: var(--muted);
+    font-size: 14px;
+}
+.rankpass .bar {
+    position: relative;
+    margin-top: 8px;
+    height: 20px;
+    border-radius: 4px;
+    background: var(--track);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+}
+.rankpass .bar-fill {
+    height: 100%;
+    width: 0;
+    background: var(--green);
+}
+.rankpass .bar-mark {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+    background: rgba(255, 255, 255, 0.85);
+    display: none;
+}
+.rankpass .gain {
+    display: inline-block;
+    margin-left: 10px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 13px;
+    font-weight: 700;
+    vertical-align: 3px;
+    background: var(--gain-bg);
+    border: 1px solid var(--gain-border);
+    color: var(--green-text);
+}
+.rankpass .gain[hidden] {
+    display: none;
+}
+.rankpass .gain.none {
+    background: var(--gain-none-bg);
+    border-color: var(--gain-none-border);
+    color: var(--muted);
+    font-weight: 400;
+}
+.rankpass .bar-note {
+    margin: 12px 0 0;
+    padding: 10px 15px;
+    background: var(--panel);
+    border: 1px solid var(--line-soft);
+    border-radius: 4px;
+    font-size: 14px;
+}
+.rankpass .bar-note strong {
+    font-variant-numeric: tabular-nums;
+}
+.rankpass .stats {
+    flex: 1 1 260px;
+    display: flex;
+    gap: 12px;
+}
+.rankpass .stat {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 12px 15px;
+}
+.rankpass .stat-label {
+    font-size: 13px;
+    color: var(--muted);
+}
+.rankpass .stat-value {
+    font-size: 22px;
+    font-weight: 700;
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.rankpass .pass {
+    position: relative;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-top: 8px;
+}
+.rankpass .spotlight {
+    position: absolute;
+    left: 50%;
+    top: 18px;
+    bottom: 96px;
+    width: 320px;
+    transform: translateX(-50%);
+    background: radial-gradient(
+        closest-side,
+        rgba(92, 184, 92, 0.14),
+        rgba(92, 184, 92, 0)
+    );
+    pointer-events: none;
+}
+.rankpass .viewport {
+    position: relative;
+    height: 372px;
+    overflow: hidden;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+}
+.rankpass .viewport.dragging {
+    cursor: grabbing;
+}
+.rankpass .track {
+    position: absolute;
+    top: 28px;
+    left: 0;
+    display: flex;
+    gap: var(--gap);
+    will-change: transform;
+    transition: transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.rankpass .track.intro {
+    transition-timing-function: cubic-bezier(0.22, 0.8, 0.2, 1);
+}
+.rankpass .track.dragging {
+    transition: none;
+}
+.rankpass .tier {
+    position: relative;
+    width: var(--card-w);
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+}
+.rankpass .card {
+    position: relative;
+    width: var(--card-w);
+    height: 304px;
+    padding: 18px 16px 14px;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    cursor: inherit;
+    text-align: left;
+    background: var(--card);
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 3px var(--card-shadow);
+    transition:
+        opacity 300ms,
+        border-color 300ms;
+}
+.rankpass .card.locked {
+    background: var(--card-locked);
+}
+.rankpass .card.focus {
+    border-color: var(--btn-hover-border);
+}
+.rankpass .card.current {
+    background: var(--card-current);
+    border: 2px solid var(--green);
+    box-shadow:
+        0 0 0 4px rgba(92, 184, 92, 0.2),
+        0 10px 24px rgba(0, 0, 0, 0.12);
+}
+.rankpass .card-wrap {
+    position: relative;
+    transition: transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.rankpass .card-wrap.current {
+    transform: scale(1.07);
+}
+.rankpass .card-wrap.unlocking {
+    animation: cardpop 700ms cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+@keyframes cardpop {
+    0% {
+        transform: scale(0.94);
+    }
+    55% {
+        transform: scale(1.15);
+    }
+    100% {
+        transform: scale(1.07);
+    }
+}
+.rankpass .card.claimable .card-foot {
+    visibility: hidden;
+}
+.rankpass .claim {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 20px;
+    height: 40px;
+    border-radius: 4px;
+    border: 1px solid #2d672d;
+    background: var(--green-dark);
+    color: #fff;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    box-shadow: 0 2px 0 #2d672d;
+    animation: claimpulse 1.6s ease-in-out infinite;
+}
+.rankpass .claim svg circle,
+.rankpass .claim svg path {
+    stroke: #ffd24a;
+}
+.rankpass .claim:hover {
+    background: #2d672d;
+}
+.rankpass .claim:active {
+    transform: translateY(1px);
+    box-shadow: none;
+}
+.rankpass .claim.claimed {
+    animation: none;
+    background: var(--panel);
+    color: var(--green-text);
+    border-color: var(--gain-border);
+    box-shadow: none;
+    cursor: default;
+}
+@keyframes claimpulse {
+    0%,
+    100% {
+        box-shadow:
+            0 2px 0 #2d672d,
+            0 0 0 0 rgba(92, 184, 92, 0.55);
+    }
+    50% {
+        box-shadow:
+            0 2px 0 #2d672d,
+            0 0 0 7px rgba(92, 184, 92, 0);
+    }
+}
+.rankpass .lock-ico {
+    display: inline-flex;
+}
+.rankpass .lock-ico g {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+.rankpass .lock-ico.breaking {
+    animation: lockshake 300ms ease-in-out;
+}
+.rankpass .lock-ico.breaking .shackle {
+    animation: shackleoff 420ms 260ms ease-in forwards;
+}
+.rankpass .lock-ico.breaking .lockbody {
+    animation: bodyoff 420ms 260ms ease-in forwards;
+}
+@keyframes lockshake {
+    0%,
+    100% {
+        transform: none;
+    }
+    25% {
+        transform: rotate(-16deg);
+    }
+    50% {
+        transform: rotate(14deg);
+    }
+    75% {
+        transform: rotate(-10deg);
+    }
+}
+@keyframes shackleoff {
+    to {
+        transform: translate(6px, -14px) rotate(40deg);
+        opacity: 0;
+    }
+}
+@keyframes bodyoff {
+    to {
+        transform: translate(-3px, 12px) rotate(-18deg);
+        opacity: 0;
+    }
+}
+.rankpass .eyebrow.promoted {
+    display: inline-block;
+    background: var(--green-dark);
+    color: #fff;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 3px;
+    animation: namepop 600ms cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.rankpass .rank-name.pop {
+    animation: namepop 600ms cubic-bezier(0.2, 1.5, 0.4, 1);
+    transform-origin: left center;
+}
+@keyframes namepop {
+    0% {
+        transform: scale(0.9);
+        opacity: 0.2;
+    }
+    60% {
+        transform: scale(1.06);
+        opacity: 1;
+    }
+    100% {
+        transform: none;
+    }
+}
+.rankpass .bar.levelup {
+    animation: barglow 900ms ease-out;
+}
+@keyframes barglow {
+    0% {
+        box-shadow:
+            inset 0 1px 2px rgba(0, 0, 0, 0.1),
+            0 0 0 0 rgba(92, 184, 92, 0.7);
+    }
+    100% {
+        box-shadow:
+            inset 0 1px 2px rgba(0, 0, 0, 0.1),
+            0 0 0 12px rgba(92, 184, 92, 0);
+    }
+}
+.rankpass .fx {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+    overflow: hidden;
+}
+.rankpass .fx i {
+    position: absolute;
+    display: block;
+    border-radius: 999px;
+}
+.rankpass .fx .coin-fx {
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+    background: #f6c343;
+    border: 2px solid #c99700;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5);
+}
+.rankpass .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+.rankpass .tag {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--green-dark);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 3px;
+    white-space: nowrap;
+}
+.rankpass .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    min-height: 24px;
+}
+.rankpass .tier-no {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+}
+.rankpass .check {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--green);
+    display: grid;
+    place-items: center;
+}
+.rankpass .rp-badge {
+    position: relative;
+    width: 74px;
+    height: 82px;
+    display: grid;
+    place-items: center;
+    margin-top: 4px;
+}
+.rankpass .rp-badge svg {
+    position: absolute;
+    inset: 0;
+}
+.rankpass .rp-badge span {
+    position: relative;
+    font-size: 28px;
+    font-weight: 700;
+}
+.rankpass .card.locked .rp-badge span {
+    color: var(--locked-num);
+}
+.rankpass .card-name {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+}
+.rankpass .card-credits {
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+.rankpass .done .card-credits {
+    color: var(--green-text);
+}
+.rankpass .card-date {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--muted);
+    min-height: 16px;
+    margin-top: -4px;
+}
+.rankpass .card-date svg {
+    flex: none;
+}
+.rankpass .card-foot {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--line-soft);
+    padding-top: 12px;
+    margin-top: auto;
+    font-size: 13px;
+}
+.rankpass .reward {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+}
+.rankpass .status {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--dim);
+    white-space: nowrap;
+}
+.rankpass .done .status,
+.rankpass .current .status {
+    color: var(--green-text);
+}
+.rankpass .rail {
+    position: relative;
+    width: var(--card-w);
+    height: 22px;
+    display: grid;
+    place-items: center;
+}
+.rankpass .seg {
+    position: absolute;
+    left: calc(var(--card-w) / 2);
+    top: 8px;
+    width: calc(var(--card-w) + var(--gap));
+    height: 6px;
+    background: var(--seg);
+    border-radius: 3px;
+    overflow: hidden;
+}
+.rankpass .seg i {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--green);
+}
+.rankpass .node {
+    position: relative;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--node-bg);
+    border: 3px solid var(--line-2);
+    transition:
+        background 250ms,
+        border-color 250ms,
+        box-shadow 250ms;
+}
+.rankpass .node.reached {
+    background: var(--green);
+    border-color: var(--node-bg);
+    box-shadow: 0 0 0 1px var(--green);
+}
+.rankpass .node.reached.me {
+    border: 4px solid var(--node-bg);
+    box-shadow: 0 0 0 3px var(--green);
+}
+.rankpass .controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 20px 24px 28px;
+    flex-wrap: wrap;
+}
+.rankpass .pill {
+    height: 44px;
+    padding: 0 18px;
+    border-radius: 4px;
+    border: 1px solid var(--btn-border);
+    background: var(--btn-bg);
+    font-size: 14px;
+    cursor: pointer;
+}
+.rankpass .pill:hover {
+    background: var(--btn-hover-bg);
+    border-color: var(--btn-hover-border);
+}
+.rankpass .pill.primary {
+    background: var(--green-dark);
+    border-color: #2d672d;
+    color: #fff;
+}
+.rankpass .pill.primary:hover {
+    background: #2d672d;
+}
+.rankpass.settled .bar-fill,
+.rankpass.settled .seg i {
+    animation: none;
+}
+.rankpass .hint {
+    flex-basis: 100%;
+    text-align: center;
+    font-size: 12px;
+    color: var(--dim);
+    margin: 0;
+}
+@media (max-width: 640px) {
+    .rankpass {
+        --card-w: 164px;
+        --gap: 16px;
+    }
+    .rankpass header {
+        padding: 14px 16px 12px;
+    }
+    .rankpass .brand {
+        gap: 10px;
+    }
+    .rankpass .brand-mark {
+        width: 32px;
+        height: 32px;
+    }
+    .rankpass .brand-mark svg {
+        width: 18px;
+        height: 18px;
+    }
+    .rankpass .brand h1 {
+        font-size: 24px;
+    }
+    .rankpass .brand p {
+        display: none;
+    }
+    .rankpass .hero {
+        padding: 16px 16px 4px;
+        gap: 12px;
+    }
+    .rankpass .hero-main {
+        flex-basis: 100%;
+    }
+    .rankpass .rank-name {
+        font-size: 24px;
+    }
+    .rankpass .bar-meta {
+        margin-top: 12px;
+    }
+    .rankpass .bar-meta .big {
+        font-size: 20px;
+    }
+    .rankpass .gain {
+        margin: 6px 0 0;
+        display: table;
+        vertical-align: 0;
+    }
+    .rankpass .bar {
+        height: 16px;
+    }
+    .rankpass .bar-note {
+        font-size: 13px;
+        padding: 8px 12px;
+    }
+    .rankpass .stats {
+        flex-basis: 100%;
+        gap: 8px;
+    }
+    .rankpass .stat {
+        padding: 8px 12px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    .rankpass .stat-label {
+        font-size: 12px;
+    }
+    .rankpass .stat-value {
+        font-size: 18px;
+    }
+    .rankpass .pass {
+        padding-top: 0;
+    }
+    .rankpass .spotlight {
+        width: 220px;
+        bottom: 80px;
+    }
+    .rankpass .viewport {
+        height: 318px;
+    }
+    .rankpass .track {
+        top: 22px;
+    }
+    .rankpass .tier {
+        gap: 16px;
+    }
+    .rankpass .card {
+        height: 262px;
+        padding: 14px 10px 10px;
+        gap: 7px;
+    }
+    .rankpass .card-top {
+        min-height: 22px;
+    }
+    .rankpass .tier-no {
+        font-size: 11px;
+    }
+    .rankpass .rp-badge {
+        width: 58px;
+        height: 64px;
+        margin-top: 0;
+    }
+    .rankpass .rp-badge svg {
+        width: 58px;
+        height: 64px;
+    }
+    .rankpass .rp-badge span {
+        font-size: 22px;
+    }
+    .rankpass .card-name {
+        font-size: 16px;
+        min-height: 40px;
+    }
+    .rankpass .card-credits {
+        font-size: 12px;
+    }
+    .rankpass .card-date {
+        font-size: 11px;
+        margin-top: -2px;
+    }
+    .rankpass .card-foot {
+        font-size: 12px;
+        padding-top: 9px;
+        gap: 4px;
+    }
+    .rankpass .card-foot .reward svg {
+        width: 14px;
+        height: 14px;
+    }
+    .rankpass .status {
+        font-size: 11px;
+    }
+    .rankpass .claim {
+        left: 200px;
+        right: 10px;
+        bottom: 14px;
+        height: 40px;
+        font-size: 13px;
+        gap: 5px;
+    }
+    .rankpass .tag {
+        font-size: 11px;
+        padding: 3px 10px;
+        top: -11px;
+    }
+    .rankpass .rail {
+        height: 20px;
+    }
+    .rankpass .controls {
+        gap: 8px;
+        padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+    .rankpass .pill {
+        padding: 0 14px;
+        font-size: 13px;
+    }
+    .rankpass .hint {
+        font-size: 11px;
+    }
+}
+@media (max-width: 360px) {
+    .rankpass {
+        --card-w: 150px;
+    }
+    .rankpass .pill {
+        padding: 0 10px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .rankpass .track,
+    .rankpass .card,
+    .rankpass .node {
+        transition: none !important;
+    }
+    .rankpass .bar-fill,
+    .rankpass .seg i,
+    .rankpass .claim,
+    .rankpass .card-wrap,
+    .rankpass .rank-name,
+    .rankpass .eyebrow,
+    .rankpass .lock-ico,
+    .rankpass .lock-ico g,
+    .rankpass .bar {
+        animation: none !important;
+    }
+}
+.rankpass {
+    min-height: 100vh;
+}
+.rankpass .app {
+    min-height: 100vh;
+}
+.rankpass .claim[disabled]:not(.claimed) {
+    opacity: 0.55;
+    animation: none;
+    box-shadow: none;
+    cursor: not-allowed;
+}
+.rankpass .claim-error {
+    background: var(--err-bg);
+    border-color: var(--err-border);
+    color: var(--err-text);
+}
+.rankpass .claim-error[hidden] {
+    display: none;
+}
+body.dark .rankpass {
+    --bg: #1b1d1f;
+    --panel: #25282b;
+    --card: #2a2d30;
+    --card-locked: #232628;
+    --card-current: #223326;
+    --line: #3a3e42;
+    --line-2: #4a4f55;
+    --line-soft: #2f3337;
+    --text: #e4e6e8;
+    --muted: #a0a6ac;
+    --dim: #a0a6ac;
+    --green-text: #8fd18f;
+    --btn-bg: #2a2d30;
+    --btn-border: #43484d;
+    --btn-hover-bg: #34383c;
+    --btn-hover-border: #5a6066;
+    --btn-text: #e4e6e8;
+    --close: #8a9096;
+    --close-hover: #fff;
+    --track: #2f3337;
+    --seg: #3a3e42;
+    --node-bg: #2a2d30;
+    --locked-num: #6b7177;
+    --gain-bg: rgba(92, 184, 92, 0.18);
+    --gain-border: rgba(92, 184, 92, 0.4);
+    --gain-none-bg: #2a2d30;
+    --gain-none-border: #3a3e42;
+    --err-bg: #3b2326;
+    --err-border: #6b2f35;
+    --err-text: #f0a8ad;
+    --card-shadow: rgba(0, 0, 0, 0.5);
+}
+body.dark .rankpass .card.locked .rp-badge svg path {
+    stroke: #565c62;
+    fill: #2a2d30;
 }
 /*!
  * Bootstrap-select v1.12.4 (http://silviomoreto.github.io/bootstrap-select)

@@ -1321,9 +1321,12 @@ function startPumpProgressBar(e) {
 function processMissionMarkersFromWorker(e) {
     let t,
         i = mission_markers_per_id.has(e.id);
-    ((e.markerType = 'm'),
+    return (
+        (e.markerType = 'm'),
         (e.zIndexOffset = 1e4),
-        (e.flavour_url = flavouredAsset(e.vehicle_state_url)),
+        (e.flavour_url = flavouredAsset(
+            e.vehicle_state_url || `/images/${e.icon}.png`
+        )),
         (e.tooltipParams = { permanent: mission_label, opacity: 1 }),
         (e.layer_id = xy_map.getLayerIdByMissionParams(e)),
         (t =
@@ -1341,7 +1344,9 @@ function processMissionMarkersFromWorker(e) {
         (t.layer_id = e.layer_id),
         i ||
             (mission_markers.push(t),
-            mission_markers_per_id.set(t.mission_id, t)));
+            mission_markers_per_id.set(t.mission_id, t)),
+        t
+    );
 }
 function massBuildingMarkerAddUpdated(e, t) {
     const i = new Map();
@@ -3067,10 +3072,10 @@ function vehicleSearch(e) {
         ((t = !0), centerMapOn(i.latitude, i.longitude)),
         t || alert(I18n.t('javascript.not_found_map')));
 }
-function centerMapOn(e, t, i) {
-    mapViewExpanded ? mapViewExpandedWindow.map.setView([e, t])
-    : isMapKitMap() ? map.setCenterAnimated(new mapkit.Coordinate(e, t), !0)
-    : map.setView([e, t], i);
+function centerMapOn(e, t) {
+    mapViewExpanded ?
+        mapViewExpandedWindow.xy_map.zoomTo(e, t)
+    :   xy_map.zoomTo(e, t);
 }
 function fitMapInBounds(e, t, i, n) {
     if (mapViewExpanded)
@@ -6586,27 +6591,48 @@ function timerUpdate(e, t, i) {
     let n = I18n.t('javascript.few_seconds');
     (i > 0 && (n = getFormattedDuration(i)), t.text(n));
 }
-function registerEducationTimer(e, t, i) {
-    const n = `education_${e}`,
-        s = $(`#${t}`);
+function registerEducationTimer(e, t, i, n) {
+    const s = `education_${e}`,
+        a = $(`#${t}`);
     return (
         TickManager.registerObject({
-            id: n,
+            id: s,
             elementId: t,
             onTick: ({ id: e, params: t, remainingTime: i }) => {
-                educationOnTick(e, t.$element, i);
+                n ? n(e, t.$element, i) : educationOnTick(e, t.$element, i);
             },
             onEnd: function ({ id: e, params: t, remainingTime: i }) {
-                (educationOnTick(e, t.$element, -1), location.reload());
+                n ?
+                    n(e, t.$element, i)
+                :   (educationOnTick(e, t.$element, -1), location.reload());
             },
             endDate: i,
-            params: { $element: s },
+            params: { $element: a },
         }),
-        n
+        s
     );
 }
 function educationOnTick(e, t, i) {
     timerUpdate(e, t, i);
+}
+function registerStageAreaTimer(e, t, i, n) {
+    const s = `sa_${e}`,
+        a = $(`#${t}`);
+    return (
+        TickManager.registerObject({
+            id: s,
+            elementId: t,
+            onTick: ({ id: e, params: t, remainingTime: i }) => {
+                n && n(e, t.b_id, i);
+            },
+            onEnd: function ({ id: e, params: t, remainingTime: i }) {
+                n && n(e, t.b_id, -1);
+            },
+            endDate: i,
+            params: { $element: a, b_id: e },
+        }),
+        s
+    );
 }
 function registerVehicleTimer(e, t, i) {
     const n = `vehicle_drive_${e}`,
@@ -6641,23 +6667,25 @@ function vehicleArrivalTick(e, t, i, n) {
     : o > 0 ? t.text(I18n.t('javascript.start_in') + getFormattedDuration(o))
     : t.text(getFormattedDuration(a));
 }
-function registerExtensionTimer(e, t, i) {
-    const n = `extension_${e}`,
-        s = $(`#${t}`);
+function registerExtensionTimer(e, t, i, n) {
+    const s = `extension_${e}`,
+        a = $(`#${t}`);
     return (
         TickManager.registerObject({
-            id: n,
+            id: s,
             elementId: t,
             onTick: ({ id: e, params: t, remainingTime: i }) => {
-                extensionOnTick(e, t.$element, i);
+                n ? n(e, t.$element, i) : extensionOnTick(e, t.$element, i);
             },
             onEnd: function ({ id: e, params: t, remainingTime: i }) {
-                (extensionOnTick(e, t.$element, i), location.reload());
+                n ?
+                    n(e, t.$element, i)
+                :   (extensionOnTick(e, t.$element, i), location.reload());
             },
             endDate: i,
-            params: { $element: s },
+            params: { $element: a },
         }),
-        n
+        s
     );
 }
 function extensionOnTick(e, t, i) {
@@ -7059,6 +7087,7 @@ function parseTimeoutOrDefault(e) {
     return t;
 }
 function getFormattedDuration(e) {
+    if (e <= 0) return I18n.t('javascript.few_seconds');
     let t = Math.floor(e / 864e5),
         i = Math.floor((e % 864e5) / 36e5),
         n = Math.floor((e % 36e5) / 6e4),
@@ -8029,16 +8058,16 @@ function buildingSelection(e, t) {
 }
 function buildingSelectionNew(e, t) {
     (e.hasClass('btn-success') ?
-        buildingSelectionDeactive(e)
-    :   buildingSelectionActive(e),
+        buildingSelectionDeactiveNew(e)
+    :   buildingSelectionActiveNew(e),
         buildingSelectionSave(),
-        buildingsVehicleLoadVisible(),
+        buildingsVehicleLoadVisibleNew(),
         t && t());
 }
 function buildingSelectionOld(e, t) {
     (e.hasClass('btn-success') ?
-        buildingSelectionDeactive(e)
-    :   buildingSelectionActive(e),
+        buildingSelectionDeactiveOld(e)
+    :   buildingSelectionActiveOld(e),
         buildingSelectionSave(),
         buildingsVehicleLoadVisible(),
         t && t());
@@ -8062,15 +8091,15 @@ function buildingSelectionOnlyNew(e, t) {
         s.length == i.length - 1 ?
             n ?
                 e.attr('id') == t ?
-                    buildingSelectionActive($('#' + t))
-                :   buildingSelectionDeactive($('#' + t))
-            :   buildingSelectionActive($('#' + t))
+                    buildingSelectionActiveNew($('#' + t))
+                :   buildingSelectionDeactiveNew($('#' + t))
+            :   buildingSelectionActiveNew($('#' + t))
         : (
             (e.attr('id') == t && a.length == i.length) ||
             (s.length > 1 && a.length > 1 && e.attr('id') == t)
         ) ?
-            buildingSelectionActive($('#' + t))
-        :   buildingSelectionDeactive($('#' + t));
+            buildingSelectionActiveNew($('#' + t))
+        :   buildingSelectionDeactiveNew($('#' + t));
     }),
         buildingSelectionSave(),
         buildingsVehicleLoadVisible(),
@@ -8090,15 +8119,15 @@ function buildingSelectionOnlyOld(e, t) {
         s.length == i.length - 1 ?
             n ?
                 e.attr('id') == t ?
-                    buildingSelectionActive($('#' + t))
-                :   buildingSelectionDeactive($('#' + t))
-            :   buildingSelectionActive($('#' + t))
+                    buildingSelectionActiveOld($('#' + t))
+                :   buildingSelectionDeactiveOld($('#' + t))
+            :   buildingSelectionActiveOld($('#' + t))
         : (
             (e.attr('id') == t && a.length == i.length) ||
             (s.length > 1 && a.length > 1 && e.attr('id') == t)
         ) ?
-            buildingSelectionActive($('#' + t))
-        :   buildingSelectionDeactive($('#' + t));
+            buildingSelectionActiveOld($('#' + t))
+        :   buildingSelectionDeactiveOld($('#' + t));
     }),
         buildingSelectionSave(),
         buildingsVehicleLoadVisible(),
@@ -11147,7 +11176,7 @@ function identifyDefaultOrderBasedOnTarge(e) {
             }
             return e;
         }
-        function z(e, t, i) {
+        function E(e, t, i) {
             for (
                 var n, s = t ? pe.filter(t, e) : e, a = 0;
                 null != (n = s[a]);
@@ -11161,7 +11190,7 @@ function identifyDefaultOrderBasedOnTarge(e) {
                         n.parentNode.removeChild(n)));
             return e;
         }
-        function E(e, t) {
+        function z(e, t) {
             var i = pe(t.createElement(e)).appendTo(t.body),
                 n = pe.css(i[0], 'display');
             return (i.detach(), n);
@@ -11171,7 +11200,7 @@ function identifyDefaultOrderBasedOnTarge(e) {
                 i = dt[e];
             return (
                 i ||
-                    (('none' !== (i = E(e, t)) && i) ||
+                    (('none' !== (i = z(e, t)) && i) ||
                         ((t = (
                             (ut = (
                                 ut ||
@@ -11182,7 +11211,7 @@ function identifyDefaultOrderBasedOnTarge(e) {
                             ut[0].contentDocument
                         ).document).write(),
                         t.close(),
-                        (i = E(e, t)),
+                        (i = z(e, t)),
                         ut.detach()),
                     (dt[e] = i)),
                 i
@@ -11354,7 +11383,7 @@ function identifyDefaultOrderBasedOnTarge(e) {
                             (h.overflowY = i.overflow[2]));
                     })),
             t))
-                if (((s = t[n]), Et.exec(s))) {
+                if (((s = t[n]), zt.exec(s))) {
                     if (
                         (delete t[n],
                         (a = a || 'toggle' === s),
@@ -12270,7 +12299,7 @@ function identifyDefaultOrderBasedOnTarge(e) {
                             u = [
                                 function (e, i, n) {
                                     var s =
-                                        (!a && (n || i !== z)) ||
+                                        (!a && (n || i !== E)) ||
                                         ((t = i).nodeType ?
                                             l(e, i, n)
                                         :   c(e, i, n));
@@ -12327,12 +12356,12 @@ function identifyDefaultOrderBasedOnTarge(e) {
                                 m = '0',
                                 _ = n && [],
                                 g = [],
-                                v = z,
+                                v = E,
                                 b = n || (a && k.find.TAG('*', c)),
                                 y = (H += null == v ? 1 : Math.random() || 0.1),
                                 w = b.length;
                             for (
-                                c && (z = o === I || o || c);
+                                c && (E = o === I || o || c);
                                 m !== w && null != (u = b[m]);
                                 m++
                             ) {
@@ -12367,7 +12396,7 @@ function identifyDefaultOrderBasedOnTarge(e) {
                                         p + i.length > 1 &&
                                         t.uniqueSort(l));
                             }
-                            return (c && ((H = y), (z = v)), _);
+                            return (c && ((H = y), (E = v)), _);
                         };
                     return s ? n(o) : o;
                 }
@@ -12379,8 +12408,8 @@ function identifyDefaultOrderBasedOnTarge(e) {
                     C,
                     S,
                     A,
-                    z,
                     E,
+                    z,
                     M,
                     P,
                     I,
@@ -12768,7 +12797,7 @@ function identifyDefaultOrderBasedOnTarge(e) {
                                                             O(N, t))
                                                     ) ?
                                                         1
-                                                    : E ? ee(E, e) - ee(E, t)
+                                                    : z ? ee(z, e) - ee(z, t)
                                                     : 0
                                                 : 4 & i ? -1
                                                 : 1)
@@ -12788,7 +12817,7 @@ function identifyDefaultOrderBasedOnTarge(e) {
                                                     : t === I ? 1
                                                     : s ? -1
                                                     : a ? 1
-                                                    : E ? ee(E, e) - ee(E, t)
+                                                    : z ? ee(z, e) - ee(z, t)
                                                     : 0
                                                 );
                                             if (s === a) return o(e, t);
@@ -12860,14 +12889,14 @@ function identifyDefaultOrderBasedOnTarge(e) {
                         s = 0;
                     if (
                         ((M = !w.detectDuplicates),
-                        (E = !w.sortStable && e.slice(0)),
+                        (z = !w.sortStable && e.slice(0)),
                         e.sort(U),
                         M)
                     ) {
                         for (; (t = e[s++]);) t === e[s] && (n = i.push(s));
                         for (; n--;) e.splice(i[n], 1);
                     }
-                    return ((E = null), e);
+                    return ((z = null), e);
                 }),
                 (x = t.getText =
                     function (e) {
@@ -13795,10 +13824,10 @@ function identifyDefaultOrderBasedOnTarge(e) {
                     };
                 }
             ));
-        var ze,
-            Ee,
+        var Ee,
+            ze,
             Me = /\S+/g;
-        for (Ee in ((pe.Callbacks = function (e) {
+        for (ze in ((pe.Callbacks = function (e) {
             e = 'string' == typeof e ? a(e) : pe.extend({}, e);
             var t,
                 i,
@@ -14016,16 +14045,16 @@ function identifyDefaultOrderBasedOnTarge(e) {
                 (!0 === e ? --pe.readyWait : pe.isReady) ||
                     ((pe.isReady = !0),
                     (!0 !== e && --pe.readyWait > 0) ||
-                        (ze.resolveWith(ne, [pe]),
+                        (Ee.resolveWith(ne, [pe]),
                         pe.fn.triggerHandler &&
                             (pe(ne).triggerHandler('ready'),
                             pe(ne).off('ready'))));
             },
         }),
         (pe.ready.promise = function (t) {
-            if (!ze)
+            if (!Ee)
                 if (
-                    ((ze = pe.Deferred()),
+                    ((Ee = pe.Deferred()),
                     'complete' === ne.readyState ||
                         ('loading' !== ne.readyState &&
                             !ne.documentElement.doScroll))
@@ -14054,12 +14083,12 @@ function identifyDefaultOrderBasedOnTarge(e) {
                             }
                         })();
                 }
-            return ze.promise(t);
+            return Ee.promise(t);
         }),
         pe.ready.promise(),
         pe(de)))
             break;
-        ((de.ownFirst = '0' === Ee),
+        ((de.ownFirst = '0' === ze),
             (de.inlineBlockNeedsLayout = !1),
             pe(function () {
                 var e, t, i, n;
@@ -15169,10 +15198,10 @@ function identifyDefaultOrderBasedOnTarge(e) {
             pe.fn.extend({
                 domManip: A,
                 detach: function (e) {
-                    return z(this, e, !0);
+                    return E(this, e, !0);
                 },
                 remove: function (e) {
-                    return z(this, e);
+                    return E(this, e);
                 },
                 text: function (e) {
                     return qe(
@@ -15830,8 +15859,8 @@ function identifyDefaultOrderBasedOnTarge(e) {
             (pe.fx = R.prototype.init),
             (pe.fx.step = {}));
         var At,
-            zt,
-            Et = /^(?:toggle|show|hide)$/,
+            Et,
+            zt = /^(?:toggle|show|hide)$/,
             Mt = /queueHooks$/;
         ((pe.Animation = pe.extend($, {
             tweeners: {
@@ -15992,10 +16021,10 @@ function identifyDefaultOrderBasedOnTarge(e) {
             }),
             (pe.fx.interval = 13),
             (pe.fx.start = function () {
-                zt || (zt = e.setInterval(pe.fx.tick, pe.fx.interval));
+                Et || (Et = e.setInterval(pe.fx.tick, pe.fx.interval));
             }),
             (pe.fx.stop = function () {
-                (e.clearInterval(zt), (zt = null));
+                (e.clearInterval(Et), (Et = null));
             }),
             (pe.fx.speeds = { slow: 600, fast: 200, _default: 400 }),
             (pe.fn.delay = function (t, i) {
@@ -18793,15 +18822,15 @@ function identifyDefaultOrderBasedOnTarge(e) {
                                 C = d + m + i(this, 'marginRight') + k.width,
                                 S = h + b + i(this, 'marginBottom') + k.height,
                                 A = e.extend({}, v),
-                                z = t(T.my, u.outerWidth(), u.outerHeight());
+                                E = t(T.my, u.outerWidth(), u.outerHeight());
                             ('right' === s.my[0] ?
                                 (A.left -= d)
                             :   'center' === s.my[0] && (A.left -= d / 2),
                                 'bottom' === s.my[1] ?
                                     (A.top -= h)
                                 :   'center' === s.my[1] && (A.top -= h / 2),
-                                (A.left += z[0]),
-                                (A.top += z[1]),
+                                (A.left += E[0]),
+                                (A.top += E[1]),
                                 a || ((A.left = l(A.left)), (A.top = l(A.top))),
                                 (n = { marginLeft: m, marginTop: b }),
                                 e.each(['left', 'top'], function (t, i) {
@@ -18814,7 +18843,7 @@ function identifyDefaultOrderBasedOnTarge(e) {
                                             collisionPosition: n,
                                             collisionWidth: C,
                                             collisionHeight: S,
-                                            offset: [p[0] + z[0], p[1] + z[1]],
+                                            offset: [p[0] + E[0], p[1] + E[1]],
                                             my: s.my,
                                             at: s.at,
                                             within: w,
@@ -26264,8 +26293,8 @@ function identifyDefaultOrderBasedOnTarge(e) {
                         C,
                         S,
                         A,
-                        z,
                         E,
+                        z,
                         M,
                         P,
                         I,
@@ -26478,7 +26507,7 @@ function identifyDefaultOrderBasedOnTarge(e) {
                                         _
                                     ) +
                                     "</div><table class='ui-datepicker-calendar'><thead><tr>",
-                                    z =
+                                    E =
                                         d ?
                                             "<th class='ui-datepicker-week-col'>" +
                                             this._get(e, 'weekHeader') +
@@ -26488,18 +26517,18 @@ function identifyDefaultOrderBasedOnTarge(e) {
                                 w < 7;
                                 w++
                             )
-                                z +=
+                                E +=
                                     "<th scope='col'" +
                                     ((w + u + 6) % 7 >= 5 ?
                                         " class='ui-datepicker-week-end'"
                                     :   '') +
                                     "><span title='" +
-                                    h[(E = (w + u) % 7)] +
+                                    h[(z = (w + u) % 7)] +
                                     "'>" +
-                                    p[E] +
+                                    p[z] +
                                     '</span></th>';
                             for (
-                                A += z + '</tr></thead><tbody>',
+                                A += E + '</tr></thead><tbody>',
                                     M = this._getDaysInMonth(ee, X),
                                     ee === e.selectedYear &&
                                         X === e.selectedMonth &&
@@ -34330,12 +34359,12 @@ function identifyDefaultOrderBasedOnTarge(e) {
                         C = o.position(),
                         S = C.top,
                         A = S + o.height(),
-                        z = C.left,
-                        E = z + o.width(),
+                        E = C.left,
+                        z = E + o.width(),
                         M = !0 === i ? A : S,
                         P = !0 === i ? S : A,
-                        I = !0 === i ? E : z,
-                        D = !0 === i ? z : E;
+                        I = !0 === i ? z : E,
+                        D = !0 === i ? E : z;
                     if ('both' === s)
                         return !!p && P <= k && M >= w && D <= T && I >= x;
                     if ('vertical' === s) return !!p && P <= k && M >= w;
@@ -37131,7 +37160,7 @@ function identifyDefaultOrderBasedOnTarge(e) {
                 : new S(e, t, i)
             );
         }
-        function z(e, t, i, n) {
+        function E(e, t, i, n) {
             Je(e) ?
                 ((this._a = e[0]),
                 (this._b = e[1]),
@@ -37139,8 +37168,8 @@ function identifyDefaultOrderBasedOnTarge(e) {
                 (this._d = e[3]))
             :   ((this._a = e), (this._b = t), (this._c = i), (this._d = n));
         }
-        function E(e, t, i, n) {
-            return new z(e, t, i, n);
+        function z(e, t, i, n) {
+            return new E(e, t, i, n);
         }
         function M(e) {
             return document.createElementNS('http://www.w3.org/2000/svg', e);
@@ -37654,10 +37683,10 @@ function identifyDefaultOrderBasedOnTarge(e) {
             }
             return e.slice();
         }
-        function ze(e, t, i) {
+        function Ee(e, t, i) {
             return Math.sqrt(Ie(e, t, i, !0));
         }
-        function Ee(e, t, i, n, s) {
+        function ze(e, t, i, n, s) {
             var a,
                 o,
                 r,
@@ -38577,7 +38606,7 @@ function identifyDefaultOrderBasedOnTarge(e) {
                 },
                 bounds: new k([-(lt *= Math.PI), -lt], [lt, lt]),
             };
-        z.prototype = {
+        E.prototype = {
             transform: function (e, t) {
                 return this._transform(e.clone(), t);
             },
@@ -38604,7 +38633,7 @@ function identifyDefaultOrderBasedOnTarge(e) {
             _t = t({}, rt, {
                 code: 'EPSG:3857',
                 projection: lt,
-                transformation: E((_t = 0.5 / (Math.PI * lt.R)), 0.5, -_t, 0.5),
+                transformation: z((_t = 0.5 / (Math.PI * lt.R)), 0.5, -_t, 0.5),
             }),
             ft = t({}, _t, { code: 'EPSG:900913' }),
             gt = document.documentElement.style,
@@ -38624,8 +38653,8 @@ function identifyDefaultOrderBasedOnTarge(e) {
                 !!window.opera),
             St = !yt && I('chrome'),
             At = I('gecko') && !wt && !Ct && !vt,
-            zt = !St && I('safari'),
-            Et = I('phantom'),
+            Et = !St && I('safari'),
+            zt = I('phantom'),
             Mt = 'OTransition' in gt,
             Pt = 0 === navigator.platform.indexOf('Win'),
             It = vt && 'transition' in gt,
@@ -38635,7 +38664,7 @@ function identifyDefaultOrderBasedOnTarge(e) {
                 !xt,
             jt =
                 ((gt = 'MozPerspective' in gt),
-                !window.L_DISABLE_3D && (It || Dt || gt) && !Mt && !Et),
+                !window.L_DISABLE_3D && (It || Dt || gt) && !Mt && !zt),
             Bt = (Ki = 'undefined' != typeof orientation || I('mobile')) && wt,
             Lt = Ki && Dt,
             Rt = !window.PointerEvent && window.MSPointerEvent,
@@ -38683,8 +38712,8 @@ function identifyDefaultOrderBasedOnTarge(e) {
                 opera: Ct,
                 chrome: St,
                 gecko: At,
-                safari: zt,
-                phantom: Et,
+                safari: Et,
+                phantom: zt,
                 opera12: Mt,
                 win: Pt,
                 ie3d: It,
@@ -40961,11 +40990,11 @@ function identifyDefaultOrderBasedOnTarge(e) {
                 (xt = {
                     __proto__: null,
                     simplify: Ae,
-                    pointToSegmentDistance: ze,
+                    pointToSegmentDistance: Ee,
                     closestPointOnSegment: function (e, t, i) {
                         return Ie(e, t, i);
                     },
-                    clipSegment: Ee,
+                    clipSegment: ze,
                     _getEdgeIntersection: Me,
                     _getBitCode: Pe,
                     _sqClosestPointOnSegment: Ie,
@@ -41028,10 +41057,10 @@ function identifyDefaultOrderBasedOnTarge(e) {
                     Mercator: Ct,
                     SphericalMercator: lt,
                 }),
-                (zt = t({}, rt, {
+                (Et = t({}, rt, {
                     code: 'EPSG:3395',
                     projection: Ct,
-                    transformation: E(
+                    transformation: z(
                         (At = 0.5 / (Math.PI * Ct.R)),
                         0.5,
                         -At,
@@ -41041,12 +41070,12 @@ function identifyDefaultOrderBasedOnTarge(e) {
                 t({}, rt, {
                     code: 'EPSG:4326',
                     projection: Tt,
-                    transformation: E(1 / 180, 1, -1 / 180, 0.5),
+                    transformation: z(1 / 180, 1, -1 / 180, 0.5),
                 })),
             wi =
-                ((Et = t({}, ot, {
+                ((zt = t({}, ot, {
                     projection: Tt,
-                    transformation: E(1, 0, -1, 0),
+                    transformation: z(1, 0, -1, 0),
                     scale: function (e) {
                         return Math.pow(2, e);
                     },
@@ -41062,11 +41091,11 @@ function identifyDefaultOrderBasedOnTarge(e) {
                 })),
                 (Mt =
                     ((ot.Earth = rt),
-                    (ot.EPSG3395 = zt),
+                    (ot.EPSG3395 = Et),
                     (ot.EPSG3857 = _t),
                     (ot.EPSG900913 = ft),
                     (ot.EPSG4326 = yi),
-                    (ot.Simple = Et),
+                    (ot.Simple = zt),
                     st.extend({
                         options: {
                             pane: 'overlayPane',
@@ -41807,7 +41836,7 @@ function identifyDefaultOrderBasedOnTarge(e) {
                     );
                 },
             }),
-            zi = Ai.extend({
+            Ei = Ai.extend({
                 options: { fill: !0, radius: 10 },
                 initialize: function (e, t) {
                     (d(this, t),
@@ -41878,7 +41907,7 @@ function identifyDefaultOrderBasedOnTarge(e) {
                     );
                 },
             }),
-            Ei = zi.extend({
+            zi = Ei.extend({
                 initialize: function (e, i, n) {
                     if (
                         (d(
@@ -42070,7 +42099,7 @@ function identifyDefaultOrderBasedOnTarge(e) {
                                     t < i - 1;
                                     t++
                                 )
-                                    (n = Ee(s[t], s[t + 1], e, t, !0)) &&
+                                    (n = ze(s[t], s[t + 1], e, t, !0)) &&
                                         ((a[r] = a[r] || []),
                                         a[r].push(n[0]),
                                         (n[1] === s[t + 1] && t !== i - 2) ||
@@ -42112,7 +42141,7 @@ function identifyDefaultOrderBasedOnTarge(e) {
                                 n < o;
                                 s = n++
                             )
-                                if ((t || 0 !== n) && ze(e, r[s], r[n]) <= l)
+                                if ((t || 0 !== n) && Ee(e, r[s], r[n]) <= l)
                                     return !0;
                     return !1;
                 },
@@ -42256,8 +42285,8 @@ function identifyDefaultOrderBasedOnTarge(e) {
             },
         }),
             Si.include(Pt),
-            Ei.include(Pt),
             zi.include(Pt),
+            Ei.include(Pt),
             Mi.include({
                 toGeoJSON: function (e) {
                     var t = !De(this._latlngs);
@@ -45607,8 +45636,8 @@ function identifyDefaultOrderBasedOnTarge(e) {
                 (e.Browser = Zt),
                 (e.CRS = ot),
                 (e.Canvas = Wi),
-                (e.Circle = Ei),
-                (e.CircleMarker = zi),
+                (e.Circle = zi),
+                (e.CircleMarker = Ei),
                 (e.Class = b),
                 (e.Control = pi),
                 (e.DivIcon = Fi),
@@ -45645,17 +45674,17 @@ function identifyDefaultOrderBasedOnTarge(e) {
                 (e.SVGOverlay = Bi),
                 (e.TileLayer = Hi),
                 (e.Tooltip = Oi),
-                (e.Transformation = z),
+                (e.Transformation = E),
                 (e.Util = it),
                 (e.VideoOverlay = ji),
                 (e.bind = n),
                 (e.bounds = x),
                 (e.canvas = Ue),
                 (e.circle = function (e, t, i) {
-                    return new Ei(e, t, i);
+                    return new zi(e, t, i);
                 }),
                 (e.circleMarker = function (e, t) {
-                    return new zi(e, t);
+                    return new Ei(e, t);
                 }),
                 (e.control = xe),
                 (e.divIcon = function (e) {
@@ -45710,7 +45739,7 @@ function identifyDefaultOrderBasedOnTarge(e) {
                 (e.tooltip = function (e, t) {
                     return new Oi(e, t);
                 }),
-                (e.transformation = E),
+                (e.transformation = z),
                 (e.version = '1.9.4'),
                 (e.videoOverlay = function (e, t, i) {
                     return new ji(e, t, i);
@@ -47166,8 +47195,8 @@ class XYMap {
     setColorScheme(e) {
         return this.#t.setColorScheme(e);
     }
-    getLayerIdByBuildingParams(e) {
-        return this.#t.getLayerIdByBuildingParams(e);
+    getLayerIdByBuildingParams(e, t = !1) {
+        return this.#t.getLayerIdByBuildingParams(e, t);
     }
     getLayerIdByMissionParams(e) {
         return this.#t.getLayerIdByMissionParams(e);
@@ -47177,6 +47206,9 @@ class XYMap {
     }
     isFilterEnabled(e) {
         return this.#t.isFilterEnabled(e);
+    }
+    fitBounds(e) {
+        return this.#t.fitBounds(e);
     }
 }
 class XYLeafletWrapper {
@@ -47228,11 +47260,13 @@ class XYLeafletWrapper {
                 );
             }
             this.#s = xy_map_filters_service;
-            let t = document.getElementById('map_filters'),
-                i = document.getElementById('dropdownMapFiltersBtn');
-            if (!t || !i) return;
-            ((e.map_filters_el = t),
-                (e.dropdownMapFiltersBtn_el = i),
+            const t = this.#o(e);
+            this.#i.addControl(new t());
+            let i = document.getElementById('map_filters'),
+                n = document.getElementById('dropdownMapFiltersBtn');
+            if (!i || !n) return;
+            ((e.map_filters_el = i),
+                (e.dropdownMapFiltersBtn_el = n),
                 this.#s.initialize(e));
         } catch (e) {
             console.error(e);
@@ -47249,7 +47283,7 @@ class XYLeafletWrapper {
         return this.isVisible(t);
     }
     isVisible(e, t = !0) {
-        return this.#o(e, t);
+        return this.#r(e, t);
     }
     getCenter() {
         return this.#i.getCenter();
@@ -47264,7 +47298,7 @@ class XYLeafletWrapper {
         return null;
     }
     createMapMarker(e, t) {
-        return this.#r(e, t);
+        return this.#l(e, t);
     }
     createMapMarkerAddAddToMap(e, t, i) {
         const n = this.createMapMarker(e, t);
@@ -47293,7 +47327,7 @@ class XYLeafletWrapper {
         });
     }
     updateMarker(e, t) {
-        this.#l(e, t);
+        this.#c(e, t);
     }
     showMarker(e, t = !1) {
         e.setOpacity(1);
@@ -47344,7 +47378,7 @@ class XYLeafletWrapper {
             case MapEventTypes.OVERLAY_REMOVE:
             case MapEventTypes.WHEEL:
             case MapEventTypes.VIEW_TYPE_CHANGE:
-                this.#c(e, t);
+                this.#u(e, t);
         }
     }
     setColorScheme(e) {}
@@ -47366,11 +47400,11 @@ class XYLeafletWrapper {
             this.addLayer(i),
             e.extend_option)
         ) {
-            let t = this.#u(e);
+            let t = this.#d(e);
             this.#i.addControl(new t());
         }
         if (e.viewport_filter) {
-            let t = this.#d(e);
+            let t = this.#h(e);
             this.#i.addControl(new t());
         }
         const n = L.control.scale();
@@ -47379,7 +47413,7 @@ class XYLeafletWrapper {
             '' !== t && i.getContainer() && i.getContainer().classList.add(t),
             (map = this.#i));
     }
-    #u(e) {
+    #d(e) {
         return L.Control.extend({
             options: { position: 'topleft' },
             onAdd: function () {
@@ -47403,7 +47437,7 @@ class XYLeafletWrapper {
             },
         });
     }
-    #d(e) {
+    #h(e) {
         return L.Control.extend({
             options: { position: 'topleft' },
             onAdd: function () {
@@ -47434,21 +47468,43 @@ class XYLeafletWrapper {
                             e.viewport_filter_toggle_callback &&
                                 e.viewport_filter_toggle_callback());
                     }),
+                    L.DomEvent.disableClickPropagation(t),
                     t
                 );
             },
         });
     }
-    #c(e, t) {
+    #o(e) {
+        return L.Control.extend({
+            options: { position: 'topright' },
+            onAdd: function () {
+                let t = L.DomUtil.create(
+                    'div',
+                    'leaflet-bar leaflet-control leaflet-control-custom dropdown map-filters-container'
+                );
+                ((t.innerHTML = `<div>\n            <button class="map-filters-btn btn btn-default btn-lg dropdown-toggle" type="button"\n                    id="dropdownMapFiltersBtn" data-toggle="dropdown"\n                    aria-haspopup="true" aria-expanded="true">\n              <img src="/images/${e.filter_icon || 'layer_filter_light.svg'}" style="width:24px;height:24px;">\n            </button>\n            <ul id='map_filters' class="map-filters dropdown-menu dropdown-menu-right checkbox-menu allow-focus" aria-labelledby="dropdownMapFiltersBtn"></ul>\n          </div>`),
+                    L.DomEvent.disableClickPropagation(t),
+                    L.DomEvent.disableScrollPropagation(t));
+                const i = t.querySelector('#map_filters');
+                return (
+                    i &&
+                        (L.DomEvent.disableClickPropagation(i),
+                        L.DomEvent.disableScrollPropagation(i)),
+                    t
+                );
+            },
+        });
+    }
+    #u(e, t) {
         const i = MAP_EVENT_MAPPING[e][this.mapProvider];
         i && this.#i.addEventListener(i, t);
     }
-    #o(e, t = !0) {
+    #r(e, t = !0) {
         let i = e,
             n = this.#i.getBounds();
         return (t && (n = n.pad(this.#i.options.padding)), n.contains(i));
     }
-    #r(e, t) {
+    #l(e, t) {
         let i = e.name;
         (isParamPresent(e, 'caption_address') && (i = e.caption_address),
             !i && isParamPresent(e, 'caption') && (i = e.caption));
@@ -47464,7 +47520,7 @@ class XYLeafletWrapper {
         return (
             n.setOpacity(1),
             this.mapProvider === MapProviders.LEAFLET &&
-                this.#h(e.flavour_url, n),
+                this.#p(e.flavour_url, n),
             n.bindTooltip(i, e.tooltipParams),
             void 0 !== e.opacity && n.setOpacity(e.opacity),
             n.on('click', t),
@@ -47472,7 +47528,7 @@ class XYLeafletWrapper {
             n
         );
     }
-    #h(e, t) {
+    #p(e, t) {
         var i = new Image();
         ((i.src = e),
             $(i).load(function () {
@@ -47485,7 +47541,7 @@ class XYLeafletWrapper {
                 );
             }));
     }
-    #l(e, t) {
+    #c(e, t) {
         return (
             t.setIcon(icon_empty),
             t.setOpacity(1),
@@ -47494,8 +47550,8 @@ class XYLeafletWrapper {
             t
         );
     }
-    getLayerIdByBuildingParams(e) {
-        return this.#s ? this.#s.getLayerIdByBuildingParams(e) : '0';
+    getLayerIdByBuildingParams(e, t = !1) {
+        return this.#s ? this.#s.getLayerIdByBuildingParams(e, t) : '0';
     }
     getLayerIdByMissionParams(e) {
         return this.#s ? this.#s.getLayerIdByMissionParams(e) : '0';
@@ -47511,27 +47567,40 @@ class XYLeafletWrapper {
             :   this.#s.isFilterEnabled(e))
         );
     }
+    fitBounds(e) {
+        this.#i.fitBounds(e);
+    }
 }
 class XYLeafletCanvasWrapper {
     #i = void 0;
-    #p = void 0;
+    #m = void 0;
     #e = {};
     #s = void 0;
     constructor(e) {
         this.mapProvider = e;
     }
     init(e) {
-        ((this.#e = e), this.#m(e));
+        ((this.#e = e), this.#_(e));
     }
     initFilters(e) {
         try {
             if (e.old_filters) return;
             this.#s = xy_map_filters_service;
-            let t = document.getElementById('map_filters'),
-                i = document.getElementById('dropdownMapFiltersBtn');
-            if (!t || !i) return;
-            ((e.map_filters_el = t),
-                (e.dropdownMapFiltersBtn_el = i),
+            const t = this.#o(e);
+            this.#i.addControl(new t());
+            let i = null,
+                n = null;
+            if ('map' !== this.#e.map_name) {
+                const e = document.getElementById(this.#e.map_name);
+                if (!e) return;
+                ((i = e.querySelector('#map_filters')),
+                    (n = e.querySelector('#dropdownMapFiltersBtn')));
+            } else
+                ((i = document.getElementById('map_filters')),
+                    (n = document.getElementById('dropdownMapFiltersBtn')));
+            if (!i || !n) return;
+            ((e.map_filters_el = i),
+                (e.dropdownMapFiltersBtn_el = n),
                 this.#s.initialize(e));
         } catch (e) {
             console.error(e);
@@ -47541,14 +47610,14 @@ class XYLeafletCanvasWrapper {
         return !0;
     }
     getCanvasLayer() {
-        return (this.#p || (this.#p = L.canvasIconLayer()), this.#p);
+        return (this.#m || (this.#m = L.canvasIconLayer()), this.#m);
     }
     isMarkerVisible(e) {
         const t = e.getLatLng();
         return this.isVisible(t);
     }
     isVisible(e, t = !0) {
-        return this.#o(e, t);
+        return this.#r(e, t);
     }
     getCenter() {
         return this.#i.getCenter();
@@ -47563,7 +47632,7 @@ class XYLeafletCanvasWrapper {
         return null;
     }
     createMapMarker(e, t) {
-        return this.#r(e, t);
+        return this.#l(e, t);
     }
     createMapMarkerAddAddToMap(e, t, i) {
         const n = this.createMapMarker(e, t);
@@ -47581,19 +47650,19 @@ class XYLeafletCanvasWrapper {
         e ? e.addTo(this.#i) : console.log('marker is missing');
     }
     removeMarker(e) {
-        (e.closeTooltip(), this.#p.removeMarker(e, !0));
+        (e.closeTooltip(), this.#m.removeMarker(e, !0));
     }
     removeMarkerFromMap(e) {
         this.#i.removeLayer(e);
     }
     removeMarkers(e) {
         (e.forEach(e => {
-            (e.closeTooltip(), this.#p.removeMarker(e, !1));
+            (e.closeTooltip(), this.#m.removeMarker(e, !1));
         }),
             this.redraw());
     }
     updateMarker(e, t) {
-        this.#_(e, t);
+        this.#f(e, t);
     }
     showMarker(e, t = !1) {
         e.setOpacity(1);
@@ -47614,16 +47683,16 @@ class XYLeafletCanvasWrapper {
         'string' != typeof e && this.#i.removeLayer(e);
     }
     showLayer(e) {
-        'string' == typeof e && this.#p.showGroup(e);
+        'string' == typeof e && this.#m.showGroup(e);
     }
     hideLayer(e) {
-        'string' == typeof e && this.#p.hideGroup(e);
+        'string' == typeof e && this.#m.hideGroup(e);
     }
     hasLayer(e) {
-        return !!e && this.#p.hasGroup(e);
+        return !!e && this.#m.hasGroup(e);
     }
     redraw() {
-        this.#p._redraw();
+        this.#m._redraw();
     }
     zoomTo(e, t) {
         this.#i.setView([e, t], this.#i.getZoom());
@@ -47636,11 +47705,11 @@ class XYLeafletCanvasWrapper {
             case MapEventTypes.OVERLAY_REMOVE:
             case MapEventTypes.WHEEL:
             case MapEventTypes.VIEW_TYPE_CHANGE:
-                this.#c(e, t);
+                this.#u(e, t);
         }
     }
     setColorScheme(e) {}
-    #m(e) {
+    #_(e) {
         let t = '';
         !e.osm_mode ||
             (1 != e.osm_mode && 2 != e.osm_mode) ||
@@ -47657,20 +47726,20 @@ class XYLeafletCanvasWrapper {
             this.addLayer(i),
             e.extend_option)
         ) {
-            let t = this.#u(e);
-            this.#i.addControl(new t());
-        }
-        if (e.viewport_filter) {
             let t = this.#d(e);
             this.#i.addControl(new t());
         }
+        if (e.viewport_filter) {
+            let t = this.#h(e);
+            this.#i.addControl(new t());
+        }
         (this.addLayer(L.control.scale()),
-            (this.#p = L.canvasIconLayer({ padding: DEFAULT_PADDING })),
+            (this.#m = L.canvasIconLayer({ padding: DEFAULT_PADDING })),
             '' !== t && i.getContainer() && i.getContainer().classList.add(t),
             (map = this.#i),
-            this.addLayer(this.#p));
+            this.addLayer(this.#m));
     }
-    #u(e) {
+    #d(e) {
         return L.Control.extend({
             options: { position: 'topleft' },
             onAdd: function () {
@@ -47695,7 +47764,7 @@ class XYLeafletCanvasWrapper {
             },
         });
     }
-    #d(e) {
+    #h(e) {
         return L.Control.extend({
             options: { position: 'topleft' },
             onAdd: function () {
@@ -47726,21 +47795,43 @@ class XYLeafletCanvasWrapper {
                             e.viewport_filter_toggle_callback &&
                                 e.viewport_filter_toggle_callback());
                     }),
+                    L.DomEvent.disableClickPropagation(t),
                     t
                 );
             },
         });
     }
-    #c(e, t) {
+    #o(e) {
+        return L.Control.extend({
+            options: { position: 'topright' },
+            onAdd: function () {
+                let t = L.DomUtil.create(
+                    'div',
+                    'leaflet-bar leaflet-control leaflet-control-custom dropdown map-filters-container'
+                );
+                ((t.innerHTML = `<div>\n            <button class="map-filters-btn btn btn-default btn-lg dropdown-toggle" type="button"\n                    id="dropdownMapFiltersBtn" data-toggle="dropdown"\n                    aria-haspopup="true" aria-expanded="true">\n              <img src="/images/${e.filter_icon || 'layer_filter_light.svg'}" style="width:24px;height:24px;">\n            </button>\n            <ul id='map_filters' class="map-filters dropdown-menu dropdown-menu-right checkbox-menu allow-focus" aria-labelledby="dropdownMapFiltersBtn"></ul>\n          </div>`),
+                    L.DomEvent.disableClickPropagation(t),
+                    L.DomEvent.disableScrollPropagation(t));
+                const i = t.querySelector('#map_filters');
+                return (
+                    i &&
+                        (L.DomEvent.disableClickPropagation(i),
+                        L.DomEvent.disableScrollPropagation(i)),
+                    t
+                );
+            },
+        });
+    }
+    #u(e, t) {
         const i = MAP_EVENT_MAPPING[e][this.mapProvider];
         i && this.#i.addEventListener(i, t);
     }
-    #o(e, t = !0) {
+    #r(e, t = !0) {
         let i = e,
             n = this.#i.getBounds();
         return (t && (n = n.pad(this.#i.options.padding)), n.contains(i));
     }
-    #r(e, t) {
+    #l(e, t) {
         let i = e.name;
         (isParamPresent(e, 'caption_address') && (i = e.caption_address),
             !i && isParamPresent(e, 'caption') && (i = e.caption));
@@ -47762,7 +47853,7 @@ class XYLeafletCanvasWrapper {
             n
         );
     }
-    #_(e, t) {
+    #f(e, t) {
         return (
             t.setOpacity(1),
             (t.canvas_img = null),
@@ -47772,8 +47863,8 @@ class XYLeafletCanvasWrapper {
             t
         );
     }
-    getLayerIdByBuildingParams(e) {
-        return this.#s ? this.#s.getLayerIdByBuildingParams(e) : '0';
+    getLayerIdByBuildingParams(e, t = !1) {
+        return this.#s ? this.#s.getLayerIdByBuildingParams(e, t) : '0';
     }
     getLayerIdByMissionParams(e) {
         return this.#s ? this.#s.getLayerIdByMissionParams(e) : '0';
@@ -47784,16 +47875,19 @@ class XYLeafletCanvasWrapper {
     isFilterEnabled(e) {
         return !this.#s || !!this.#e.old_filters || this.#s.isFilterEnabled(e);
     }
+    fitBounds(e) {
+        this.#i.fitBounds(e);
+    }
 }
 class XYMapKitWrapper {
-    #f = void 0;
+    #g = void 0;
     #e = {};
     #s = void 0;
     constructor(e) {
         this.mapProvider = e;
     }
     init(e) {
-        ((this.#e = e), this.#g(e));
+        ((this.#e = e), this.#v(e));
     }
     initFilters(e) {
         try {
@@ -47821,29 +47915,29 @@ class XYMapKitWrapper {
         return this.isVisible(i);
     }
     isVisible(e, t = !0) {
-        return this.#v(e, t);
+        return this.#b(e, t);
     }
     getCenter() {
         let e = {};
         return (
-            (e.latitude = this.#f.center.latitude),
-            (e.longitude = this.#f.center.longitude),
+            (e.latitude = this.#g.center.latitude),
+            (e.longitude = this.#g.center.longitude),
             (e.lat = e.latitude),
             (e.lng = e.longitude),
             e
         );
     }
     getRegion() {
-        return this.#f.region;
+        return this.#g.region;
     }
     setRegion(e) {
-        return this.#f.setRegionAnimated(e, !0);
+        return this.#g.setRegionAnimated(e, !0);
     }
     getMapViewType() {
-        return this.#f.mapType;
+        return this.#g.mapType;
     }
     createMapMarker(e, t) {
-        return this.#b(e, t);
+        return this.#y(e, t);
     }
     createMapMarkerAddAddToMap(e, t, i) {
         const n = this.createMapMarker(e, t);
@@ -47854,7 +47948,7 @@ class XYMapKitWrapper {
             t.forEach(e => {
                 e.layer_id && (e.visible = this.isFilterEnabled(e.layer_id));
             }),
-            this.#f.addAnnotations(t));
+            this.#g.addAnnotations(t));
     }
     addMarkerToLayer(e, t) {
         this.addMarkerToMap(t);
@@ -47864,20 +47958,20 @@ class XYMapKitWrapper {
             (this.#s &&
                 e.layer_id &&
                 (e.visible = this.isFilterEnabled(e.layer_id)),
-            this.#f.addAnnotation(e))
+            this.#g.addAnnotation(e))
         :   console.log('marker is missing');
     }
     removeMarker(e) {
-        this.#f.removeAnnotation(e);
+        this.#g.removeAnnotation(e);
     }
     removeMarkerFromMap(e) {
-        this.#f.removeAnnotation(e);
+        this.#g.removeAnnotation(e);
     }
     removeMarkers(e) {
-        this.#f.removeAnnotations(e);
+        this.#g.removeAnnotations(e);
     }
     updateMarker(e, t) {
-        this.#y(e, t);
+        this.#w(e, t);
     }
     showMarker(e, t = !1) {
         this.#s ?
@@ -47916,7 +48010,7 @@ class XYMapKitWrapper {
     }
     redraw() {}
     zoomTo(e, t) {
-        this.#f.setCenterAnimated(
+        this.#g.setCenterAnimated(
             new mapkit.Coordinate(parseFloat(e), parseFloat(t)),
             !0
         );
@@ -47929,13 +48023,13 @@ class XYMapKitWrapper {
             case MapEventTypes.OVERLAY_REMOVE:
             case MapEventTypes.WHEEL:
             case MapEventTypes.VIEW_TYPE_CHANGE:
-                this.#c(e, t);
+                this.#u(e, t);
         }
     }
     setColorScheme(e) {
-        this.#f.colorScheme = e;
+        this.#g.colorScheme = e;
     }
-    #g(e) {
+    #v(e) {
         mapkit.init({
             authorizationCallback: function (e) {
                 var t = new XMLHttpRequest();
@@ -47948,7 +48042,7 @@ class XYMapKitWrapper {
         });
         let t = new mapkit.Coordinate(e.coordinates[0], e.coordinates[1]),
             i = new mapkit.CoordinateSpan(0.1, 0.1);
-        this.#f = new mapkit.Map(e.map_name, {
+        this.#g = new mapkit.Map(e.map_name, {
             region: new mapkit.CoordinateRegion(t, i),
             showsUserLocationControl: !0,
             _allowWheelToZoom: !0,
@@ -47956,18 +48050,18 @@ class XYMapKitWrapper {
             mapType: e.map_type,
         });
         let n = !1;
-        (this.#f.addEventListener('region-change-start', () => {
+        (this.#g.addEventListener('region-change-start', () => {
             ((n = !0),
-                this.#f.selectedAnnotation &&
-                    (this.#f.selectedAnnotation.selected = !1));
+                this.#g.selectedAnnotation &&
+                    (this.#g.selectedAnnotation.selected = !1));
         }),
-            this.#f.addEventListener('region-change-end', () => {
+            this.#g.addEventListener('region-change-end', () => {
                 ((n = !1),
-                    this.#f.selectedAnnotation &&
-                        (this.#f.selectedAnnotation.selected = !1));
+                    this.#g.selectedAnnotation &&
+                        (this.#g.selectedAnnotation.selected = !1));
             }),
             e.clustering &&
-                this.#f.addEventListener('select', e => {
+                this.#g.addEventListener('select', e => {
                     const t = e.annotation;
                     if (t)
                         if (n) t.selected = !1;
@@ -47980,17 +48074,17 @@ class XYMapKitWrapper {
                                     e,
                                     new mapkit.CoordinateSpan(0.02, 0.02)
                                 );
-                            this.#f.setRegionAnimated(i, !0);
+                            this.#g.setRegionAnimated(i, !0);
                         }
                 }),
-            (map = this.#f));
+            (map = this.#g));
     }
-    #c(e, t) {
+    #u(e, t) {
         const i = MAP_EVENT_MAPPING[e][this.mapProvider];
-        i && (e === MapEventTypes.WHEEL || this.#f.addEventListener(i, t));
+        i && (e === MapEventTypes.WHEEL || this.#g.addEventListener(i, t));
     }
-    #v(e, t = !0) {
-        const i = this.#f.visibleMapRect;
+    #b(e, t = !0) {
+        const i = this.#g.visibleMapRect;
         let n = i.size.width,
             s = i.size.height;
         t && ((n *= DEFAULT_PADDING), (s *= DEFAULT_PADDING));
@@ -48008,7 +48102,7 @@ class XYMapKitWrapper {
             o.y <= a.origin.y + a.size.height
         );
     }
-    #b(e, t) {
+    #y(e, t) {
         let i = new mapkit.ImageAnnotation(
             new mapkit.Coordinate(e.latitude, e.longitude),
             {
@@ -48053,7 +48147,7 @@ class XYMapKitWrapper {
             i
         );
     }
-    #y(e, t) {
+    #w(e, t) {
         return (
             (t.url = { 1: e.flavour_url }),
             (t.opacity = 1),
@@ -48062,8 +48156,8 @@ class XYMapKitWrapper {
             t
         );
     }
-    getLayerIdByBuildingParams(e) {
-        return this.#s ? this.#s.getLayerIdByBuildingParams(e) : '0';
+    getLayerIdByBuildingParams(e, t = !1) {
+        return this.#s ? this.#s.getLayerIdByBuildingParams(e, t) : '0';
     }
     getLayerIdByMissionParams(e) {
         return this.#s ? this.#s.getLayerIdByMissionParams(e) : '0';
@@ -48071,6 +48165,21 @@ class XYMapKitWrapper {
     refreshFilters(e) {}
     isFilterEnabled(e) {
         return !this.#s || !!this.#e.old_filters || this.#s.isFilterEnabled(e);
+    }
+    fitBounds(e) {
+        let t = e[0][0],
+            i = e[0][1],
+            n = e[1][0],
+            s = e[1][1],
+            a = parseFloat(t - n),
+            o = parseFloat(i - s),
+            r = parseFloat(n) + a / 2,
+            l = parseFloat(s) + o / 2;
+        (a < 0 && (a *= -1), o < 0 && (o *= -1));
+        const c = new mapkit.Coordinate(r, l),
+            u = new mapkit.CoordinateSpan(a + 0.05, o + 0.05),
+            d = new mapkit.CoordinateRegion(c, u);
+        this.#g.setRegionAnimated(d, !0);
     }
 }
 const isSafari = void 0 !== window.safari;
@@ -54175,16 +54284,16 @@ if ('undefined' == typeof jQuery)
         function A(e, t) {
             return k(e, '.' + t);
         }
-        function z(e, t) {
+        function E(e, t) {
             var i = S(e);
             (i.indexOf(t) < 0 && i.push(t), (e.className = i.join(' ')));
         }
-        function E(e, t) {
+        function z(e, t) {
             var i = S(e);
             (s(i, t), (e.className = i.join(' ')));
         }
         function M(e, t, i) {
-            (i = pe(i) ? !A(e, t) : i) ? z(e, t) : E(e, t);
+            (i = pe(i) ? !A(e, t) : i) ? E(e, t) : z(e, t);
         }
         function P(e, t) {
             if (pe(t)) {
@@ -54447,7 +54556,7 @@ if ('undefined' == typeof jQuery)
                 :   e;
         }
         function te(e, t, i) {
-            var n = ze[e];
+            var n = Ee[e];
             return (
                 Object.keys(t).forEach(function (e) {
                     n = n.replace(new RegExp(Q('{' + e + '}'), 'g'), t[e]);
@@ -54911,8 +55020,8 @@ if ('undefined' == typeof jQuery)
                 ke,
                 xe,
                 Ae,
-                ze,
                 Ee,
+                ze,
                 Pe,
                 Ie,
                 De,
@@ -54964,7 +55073,7 @@ if ('undefined' == typeof jQuery)
                             e
                         ),
                         y(o, 'z-index', kt.zIndex),
-                        Le && z(o, 'ie ie' + Le),
+                        Le && E(o, 'ie ie' + Le),
                         (ce = e.required),
                         (e.required = !1));
                     var t = le.formats[kt.format];
@@ -55008,8 +55117,8 @@ if ('undefined' == typeof jQuery)
                             allowfullscreen: !0,
                         })),
                         kt.startInSourceMode ?
-                            (z(o, 'sourceMode'), g(f))
-                        :   (z(o, 'wysiwygMode'), g(B)),
+                            (E(o, 'sourceMode'), g(f))
+                        :   (E(o, 'wysiwygMode'), g(B)),
                         kt.spellcheck || _(o, 'spellcheck', 'false'),
                         'https:' === je.location.protocol &&
                             _(f, 'src', 'javascript:false'),
@@ -55080,10 +55189,10 @@ if ('undefined' == typeof jQuery)
                             je.getSelection &&
                             p(T, 'keyup', lt),
                         p(T, 'blur', function () {
-                            _t.val() || z(T, 'placeholder');
+                            _t.val() || E(T, 'placeholder');
                         }),
                         p(T, 'focus', function () {
-                            E(T, 'placeholder');
+                            z(T, 'placeholder');
                         }),
                         p(B, 'blur', dt),
                         p(B, 'keyup', ht),
@@ -55092,7 +55201,7 @@ if ('undefined' == typeof jQuery)
                         p(B, n, Qe),
                         p(S, 'mousedown', Ye),
                         p(S, s, st),
-                        p(S, 'beforedeactivate keyup mouseup', Ee),
+                        p(S, 'beforedeactivate keyup mouseup', ze),
                         p(S, 'keyup', nt),
                         p(S, 'focus', function () {
                             O = null;
@@ -55138,12 +55247,12 @@ if ('undefined' == typeof jQuery)
                                         )
                                             ke.create(s) &&
                                                 (C(ke.create(s), a.firstChild),
-                                                z(a, 'has-icon'));
+                                                E(a, 'has-icon'));
                                         ((a._sceTxtMode = !!r.txtExec),
                                             (a._sceWysiwygMode = !!r.exec),
                                             M(a, 'disabled', !r.exec),
                                             p(a, 'click', function (e) {
-                                                (A(a, 'disabled') || ze(a, r),
+                                                (A(a, 'disabled') || Ee(a, r),
                                                     tt(),
                                                     e.preventDefault());
                                             }),
@@ -55226,7 +55335,7 @@ if ('undefined' == typeof jQuery)
                             C &&
                                 ((C = !1),
                                 g(c),
-                                E(o, 'resizing'),
+                                z(o, 'resizing'),
                                 m(Be, u, s),
                                 m(Be, h, a),
                                 e.preventDefault());
@@ -55234,7 +55343,7 @@ if ('undefined' == typeof jQuery)
                         ke && ke.create)
                     ) {
                         var A = ke.create('grip');
-                        A && (d(l, A), z(l, 'has-icon'));
+                        A && (d(l, A), E(l, 'has-icon'));
                     }
                     (d(o, l),
                         d(o, c),
@@ -55248,7 +55357,7 @@ if ('undefined' == typeof jQuery)
                                 (w = P(o)),
                                 (k = I(o)),
                                 (C = !0),
-                                z(o, 'resizing'),
+                                E(o, 'resizing'),
                                 v(c),
                                 p(Be, u, s),
                                 p(Be, h, a),
@@ -55318,9 +55427,9 @@ if ('undefined' == typeof jQuery)
                             'rtl' === _(B, 'dir')
                         :   (_(T, 'dir', t),
                             _(B, 'dir', t),
-                            E(o, 'rtl'),
-                            E(o, 'ltr'),
-                            z(o, t),
+                            z(o, 'rtl'),
+                            z(o, 'ltr'),
+                            E(o, t),
                             ke && ke.rtl && ke.rtl(e),
                             _t);
                 }),
@@ -55689,7 +55798,7 @@ if ('undefined' == typeof jQuery)
                         B.value.substring(B.selectionStart, B.selectionEnd)
                     );
                 }),
-                (ze = function (e, t) {
+                (Ee = function (e, t) {
                     _t.inSourceMode() ?
                         t.txtExec &&
                         (Array.isArray(t.txtExec) ?
@@ -55705,7 +55814,7 @@ if ('undefined' == typeof jQuery)
                                 :   null
                             ));
                 }),
-                (Ee = function () {
+                (ze = function () {
                     Le && (O = Z.selectedRange());
                 }),
                 (_t.execCommand = function (e, t) {
@@ -55775,7 +55884,7 @@ if ('undefined' == typeof jQuery)
                         s = _t.sourceMode();
                     if (_t.readOnly())
                         a(h(l, i), function (e, t) {
-                            E(t, i);
+                            z(t, i);
                         });
                     else {
                         s ||
@@ -56126,7 +56235,7 @@ if ('undefined' == typeof jQuery)
                         (e = e.toLowerCase()),
                         he(t) ?
                             (bt[e] = function () {
-                                return (ze(yt[t], _t.commands[t]), !1);
+                                return (Ee(yt[t], _t.commands[t]), !1);
                             })
                         :   (bt[e] = t),
                         _t
@@ -56361,7 +56470,7 @@ if ('undefined' == typeof jQuery)
                     !ue)),
             Ae =
                 /^(https?|s?ftp|mailto|spotify|skype|ssh|teamspeak|tel):|(\/\/)|data:image\/(png|bmp|gif|p?jpe?g);/i,
-            ze = {
+            Ee = {
                 html: '<!DOCTYPE html><html{attrs}><head><style>.ie * {min-height: auto !important} .ie table td {height:15px} @supports (-ms-ime-align:auto) { * { min-height: auto !important; } }</style><meta http-equiv="Content-Type" content="text/html;charset={charset}" /><link rel="stylesheet" type="text/css" href="{style}" /></head><body contenteditable="true" {spellcheck}><p></p></body></html>',
                 toolbarButton:
                     '<a class="sceditor-button sceditor-button-{name}" data-sceditor-command="{name}" unselectable="on"><div unselectable="on">{dispName}</div></a>',
@@ -56382,7 +56491,7 @@ if ('undefined' == typeof jQuery)
                 youtube:
                     '<iframe width="560" height="315" frameborder="0" allowfullscreen src="https://www.youtube.com/embed/{id}?wmode=opaque&start={time}" data-youtube-id="{id}"></iframe>',
             },
-            Ee = xe && xe < 11,
+            ze = xe && xe < 11,
             Me = {
                 bold: { exec: 'bold', tooltip: 'Bold', shortcut: 'Ctrl+B' },
                 italic: {
@@ -56625,7 +56734,7 @@ if ('undefined' == typeof jQuery)
                                         '<tr>' +
                                             Array(s + 1).join(
                                                 '<td>' +
-                                                    (Ee ? '' : '<br />') +
+                                                    (ze ? '' : '<br />') +
                                                     '</td>'
                                             ) +
                                             '</tr>'
@@ -56648,7 +56757,7 @@ if ('undefined' == typeof jQuery)
                     exec: function () {
                         this.wysiwygEditorInsertHtml(
                             '<code>',
-                            (Ee ? '' : '<br />') + '</code>'
+                            (ze ? '' : '<br />') + '</code>'
                         );
                     },
                     tooltip: 'Code',
@@ -56807,7 +56916,7 @@ if ('undefined' == typeof jQuery)
                                 s),
                             (s = null))
                         :   '' === this.getRangeHelper().selectedHtml() &&
-                            (s = (Ee ? '' : '<br />') + s),
+                            (s = (ze ? '' : '<br />') + s),
                             this.wysiwygEditorInsertHtml(n, s));
                     },
                     tooltip: 'Insert a Quote',
@@ -57376,16 +57485,16 @@ if ('undefined' == typeof jQuery)
         function A(e, t) {
             return k(e, '.' + t);
         }
-        function z(e, t) {
+        function E(e, t) {
             var i = S(e);
             (i.indexOf(t) < 0 && i.push(t), (e.className = i.join(' ')));
         }
-        function E(e, t) {
+        function z(e, t) {
             var i = S(e);
             (s(i, t), (e.className = i.join(' ')));
         }
         function M(e, t, i) {
-            (i = pe(i) ? !A(e, t) : i) ? z(e, t) : E(e, t);
+            (i = pe(i) ? !A(e, t) : i) ? E(e, t) : z(e, t);
         }
         function P(e, t) {
             if (pe(t)) {
@@ -57648,7 +57757,7 @@ if ('undefined' == typeof jQuery)
                 :   e;
         }
         function te(e, t, i) {
-            var n = ze[e];
+            var n = Ee[e];
             return (
                 Object.keys(t).forEach(function (e) {
                     n = n.replace(new RegExp(Q('{' + e + '}'), 'g'), t[e]);
@@ -58112,8 +58221,8 @@ if ('undefined' == typeof jQuery)
                 ke,
                 xe,
                 Ae,
-                ze,
                 Ee,
+                ze,
                 Pe,
                 Ie,
                 De,
@@ -58165,7 +58274,7 @@ if ('undefined' == typeof jQuery)
                             e
                         ),
                         y(o, 'z-index', kt.zIndex),
-                        Le && z(o, 'ie ie' + Le),
+                        Le && E(o, 'ie ie' + Le),
                         (ce = e.required),
                         (e.required = !1));
                     var t = le.formats[kt.format];
@@ -58209,8 +58318,8 @@ if ('undefined' == typeof jQuery)
                             allowfullscreen: !0,
                         })),
                         kt.startInSourceMode ?
-                            (z(o, 'sourceMode'), g(f))
-                        :   (z(o, 'wysiwygMode'), g(B)),
+                            (E(o, 'sourceMode'), g(f))
+                        :   (E(o, 'wysiwygMode'), g(B)),
                         kt.spellcheck || _(o, 'spellcheck', 'false'),
                         'https:' === je.location.protocol &&
                             _(f, 'src', 'javascript:false'),
@@ -58281,10 +58390,10 @@ if ('undefined' == typeof jQuery)
                             je.getSelection &&
                             p(T, 'keyup', lt),
                         p(T, 'blur', function () {
-                            _t.val() || z(T, 'placeholder');
+                            _t.val() || E(T, 'placeholder');
                         }),
                         p(T, 'focus', function () {
-                            E(T, 'placeholder');
+                            z(T, 'placeholder');
                         }),
                         p(B, 'blur', dt),
                         p(B, 'keyup', ht),
@@ -58293,7 +58402,7 @@ if ('undefined' == typeof jQuery)
                         p(B, n, Qe),
                         p(S, 'mousedown', Ye),
                         p(S, s, st),
-                        p(S, 'beforedeactivate keyup mouseup', Ee),
+                        p(S, 'beforedeactivate keyup mouseup', ze),
                         p(S, 'keyup', nt),
                         p(S, 'focus', function () {
                             O = null;
@@ -58339,12 +58448,12 @@ if ('undefined' == typeof jQuery)
                                         )
                                             ke.create(s) &&
                                                 (C(ke.create(s), a.firstChild),
-                                                z(a, 'has-icon'));
+                                                E(a, 'has-icon'));
                                         ((a._sceTxtMode = !!r.txtExec),
                                             (a._sceWysiwygMode = !!r.exec),
                                             M(a, 'disabled', !r.exec),
                                             p(a, 'click', function (e) {
-                                                (A(a, 'disabled') || ze(a, r),
+                                                (A(a, 'disabled') || Ee(a, r),
                                                     tt(),
                                                     e.preventDefault());
                                             }),
@@ -58427,7 +58536,7 @@ if ('undefined' == typeof jQuery)
                             C &&
                                 ((C = !1),
                                 g(c),
-                                E(o, 'resizing'),
+                                z(o, 'resizing'),
                                 m(Be, u, s),
                                 m(Be, h, a),
                                 e.preventDefault());
@@ -58435,7 +58544,7 @@ if ('undefined' == typeof jQuery)
                         ke && ke.create)
                     ) {
                         var A = ke.create('grip');
-                        A && (d(l, A), z(l, 'has-icon'));
+                        A && (d(l, A), E(l, 'has-icon'));
                     }
                     (d(o, l),
                         d(o, c),
@@ -58449,7 +58558,7 @@ if ('undefined' == typeof jQuery)
                                 (w = P(o)),
                                 (k = I(o)),
                                 (C = !0),
-                                z(o, 'resizing'),
+                                E(o, 'resizing'),
                                 v(c),
                                 p(Be, u, s),
                                 p(Be, h, a),
@@ -58519,9 +58628,9 @@ if ('undefined' == typeof jQuery)
                             'rtl' === _(B, 'dir')
                         :   (_(T, 'dir', t),
                             _(B, 'dir', t),
-                            E(o, 'rtl'),
-                            E(o, 'ltr'),
-                            z(o, t),
+                            z(o, 'rtl'),
+                            z(o, 'ltr'),
+                            E(o, t),
                             ke && ke.rtl && ke.rtl(e),
                             _t);
                 }),
@@ -58890,7 +58999,7 @@ if ('undefined' == typeof jQuery)
                         B.value.substring(B.selectionStart, B.selectionEnd)
                     );
                 }),
-                (ze = function (e, t) {
+                (Ee = function (e, t) {
                     _t.inSourceMode() ?
                         t.txtExec &&
                         (Array.isArray(t.txtExec) ?
@@ -58906,7 +59015,7 @@ if ('undefined' == typeof jQuery)
                                 :   null
                             ));
                 }),
-                (Ee = function () {
+                (ze = function () {
                     Le && (O = Z.selectedRange());
                 }),
                 (_t.execCommand = function (e, t) {
@@ -58976,7 +59085,7 @@ if ('undefined' == typeof jQuery)
                         s = _t.sourceMode();
                     if (_t.readOnly())
                         a(h(l, i), function (e, t) {
-                            E(t, i);
+                            z(t, i);
                         });
                     else {
                         s ||
@@ -59327,7 +59436,7 @@ if ('undefined' == typeof jQuery)
                         (e = e.toLowerCase()),
                         he(t) ?
                             (bt[e] = function () {
-                                return (ze(yt[t], _t.commands[t]), !1);
+                                return (Ee(yt[t], _t.commands[t]), !1);
                             })
                         :   (bt[e] = t),
                         _t
@@ -59562,7 +59671,7 @@ if ('undefined' == typeof jQuery)
                     !ue)),
             Ae =
                 /^(https?|s?ftp|mailto|spotify|skype|ssh|teamspeak|tel):|(\/\/)|data:image\/(png|bmp|gif|p?jpe?g);/i,
-            ze = {
+            Ee = {
                 html: '<!DOCTYPE html><html{attrs}><head><style>.ie * {min-height: auto !important} .ie table td {height:15px} @supports (-ms-ime-align:auto) { * { min-height: auto !important; } }</style><meta http-equiv="Content-Type" content="text/html;charset={charset}" /><link rel="stylesheet" type="text/css" href="{style}" /></head><body contenteditable="true" {spellcheck}><p></p></body></html>',
                 toolbarButton:
                     '<a class="sceditor-button sceditor-button-{name}" data-sceditor-command="{name}" unselectable="on"><div unselectable="on">{dispName}</div></a>',
@@ -59583,7 +59692,7 @@ if ('undefined' == typeof jQuery)
                 youtube:
                     '<iframe width="560" height="315" frameborder="0" allowfullscreen src="https://www.youtube.com/embed/{id}?wmode=opaque&start={time}" data-youtube-id="{id}"></iframe>',
             },
-            Ee = xe && xe < 11,
+            ze = xe && xe < 11,
             Me = {
                 bold: { exec: 'bold', tooltip: 'Bold', shortcut: 'Ctrl+B' },
                 italic: {
@@ -59826,7 +59935,7 @@ if ('undefined' == typeof jQuery)
                                         '<tr>' +
                                             Array(s + 1).join(
                                                 '<td>' +
-                                                    (Ee ? '' : '<br />') +
+                                                    (ze ? '' : '<br />') +
                                                     '</td>'
                                             ) +
                                             '</tr>'
@@ -59849,7 +59958,7 @@ if ('undefined' == typeof jQuery)
                     exec: function () {
                         this.wysiwygEditorInsertHtml(
                             '<code>',
-                            (Ee ? '' : '<br />') + '</code>'
+                            (ze ? '' : '<br />') + '</code>'
                         );
                     },
                     tooltip: 'Code',
@@ -60008,7 +60117,7 @@ if ('undefined' == typeof jQuery)
                                 s),
                             (s = null))
                         :   '' === this.getRangeHelper().selectedHtml() &&
-                            (s = (Ee ? '' : '<br />') + s),
+                            (s = (ze ? '' : '<br />') + s),
                             this.wysiwygEditorInsertHtml(n, s));
                     },
                     tooltip: 'Insert a Quote',
@@ -60495,9 +60604,9 @@ if ('undefined' == typeof jQuery)
                         ((s = y(i[1])),
                         i[2] && (i[2] = i[2].trim()) && (n = a(i[2]))),
                     e === M && (i = t.match(l)) && (s = y(i[1])),
-                    e === E && (s = '#newline'),
+                    e === z && (s = '#newline'),
                     (s && ((e !== A && e !== M) || S[s])) ||
-                        ((e = z), (s = '#')),
+                        ((e = E), (s = '#')),
                     new o(e, s, t, n)
                 );
             }
@@ -60560,7 +60669,7 @@ if ('undefined' == typeof jQuery)
                         ((o = e[0]),
                         c(h(), t) ||
                             (t.type === M && h() && t.name === h().name) ||
-                            ((t.name = '#'), (t.type = z)),
+                            ((t.name = '#'), (t.type = E)),
                         t.type)
                     ) {
                         case A:
@@ -60572,7 +60681,7 @@ if ('undefined' == typeof jQuery)
                                     (i.closedBy || l(t.name, M, e))
                                 ) ?
                                     d.push(t)
-                                :   (i && i.isSelfClosing) || (t.type = z));
+                                :   (i && i.isSelfClosing) || (t.type = E));
                             break;
                         case M:
                             if (
@@ -60595,7 +60704,7 @@ if ('undefined' == typeof jQuery)
                                 }
                                 for (
                                     o &&
-                                        o.type === E &&
+                                        o.type === z &&
                                         (i = S[t.name]) &&
                                         !1 === i.isInline &&
                                         (p(o), e.shift()),
@@ -60605,9 +60714,9 @@ if ('undefined' == typeof jQuery)
                                 )
                                     d.push(r[a]);
                                 r.length = 0;
-                            } else ((t.type = z), p(t));
+                            } else ((t.type = E), p(t));
                             break;
-                        case E:
+                        case z:
                             (h() &&
                                 o &&
                                 m((o.type === M ? '/' : '') + o.name) &&
@@ -60638,7 +60747,7 @@ if ('undefined' == typeof jQuery)
                 t && (o = S[t.name]);
                 for (var p = d; p--;)
                     if ((n = e[p]))
-                        if (n.type === E) {
+                        if (n.type === z) {
                             if (
                                 ((s = p > 0 ? e[p - 1] : null),
                                 (a = p < d - 1 ? e[p + 1] : null),
@@ -60720,7 +60829,7 @@ if ('undefined' == typeof jQuery)
                                 var m = u.children[0];
                                 return void (
                                     m &&
-                                    m.type === E &&
+                                    m.type === z &&
                                     (d(s) ||
                                         (u.children.splice(0, 1),
                                         l.splice(r + 2, 0, m)))
@@ -60738,7 +60847,7 @@ if ('undefined' == typeof jQuery)
                             for (var t = e.length; t--;) {
                                 var i = e[t].type;
                                 if (i === A || i === M) return !1;
-                                if (i === z && /\S|\u00A0/.test(e[t].val))
+                                if (i === E && /\S|\u00A0/.test(e[t].val))
                                     return !1;
                             }
                             return !0;
@@ -60801,7 +60910,7 @@ if ('undefined' == typeof jQuery)
                                         r +
                                         (a.closing ? a.closing.val : '')));
                         else {
-                            if (a.type === E) {
+                            if (a.type === z) {
                                 if (!i) {
                                     m.push('<br />');
                                     continue;
@@ -60917,8 +61026,8 @@ if ('undefined' == typeof jQuery)
                         s,
                         a = [],
                         o = [
-                            { type: z, regex: /^([^\[\r\n]+|\[)/ },
-                            { type: E, regex: /^(\r\n|\r|\n)/ },
+                            { type: E, regex: /^([^\[\r\n]+|\[)/ },
+                            { type: z, regex: /^(\r\n|\r|\n)/ },
                             { type: A, regex: /^\[[^\[\]]+\]/ },
                             { type: M, regex: /^\[\/[^\[\]]+\]/ },
                         ];
@@ -60932,7 +61041,7 @@ if ('undefined' == typeof jQuery)
                                     (e = e.substr(t[0].length)));
                                 continue e;
                             }
-                        (e.length && a.push(i(z, e)), (e = ''));
+                        (e.length && a.push(i(E, e)), (e = ''));
                     }
                     return a;
                 }),
@@ -61662,8 +61771,8 @@ if ('undefined' == typeof jQuery)
                 'ignore': {},
             },
             A = 'open',
-            z = 'content',
-            E = 'newline',
+            E = 'content',
+            z = 'newline',
             M = 'close';
         ((o.prototype = {
             clone: function () {
@@ -64700,6 +64809,8 @@ const xy_map_filters_service = (function () {
                 (o = l.building_types_collection),
                 (e = l.mission_types_collection),
                 (r = l.mission_types_with_filter_ids),
+                (a = {}),
+                (s = {}),
                 (t = l.user_id),
                 (i = l.map_filters_el),
                 (n = l.dropdownMapFiltersBtn_el),
@@ -64738,9 +64849,10 @@ const xy_map_filters_service = (function () {
         getMapFiltersKeys: function () {
             return Object.keys(s);
         },
-        getLayerIdByBuildingParams: function (e) {
+        getLayerIdByBuildingParams: function (e, i = !1) {
             switch (!0) {
-                case e.user_id == t && void 0 !== o[e.building_type]:
+                case (!0 === i || e.user_id == t) &&
+                    void 0 !== o[e.building_type]:
                     return o[e.building_type] || 'map';
                 case e.user_id != t && null != e.user_id:
                     return 'alliance_members';
