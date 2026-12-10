@@ -8,17 +8,17 @@ Für mich und andere Entwickler eine kleine Übersicht der Einsätze aller Spiel
 
 | Attribute | Value                                                                                                                                                                                                |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| File      | [application-c3fec0f188af4c5092a41d9f6367b7cb69f1a62190f71062044d212507053063.js](https://missionchief.co.uk/assets/application-c3fec0f188af4c5092a41d9f6367b7cb69f1a62190f71062044d212507053063.js) |
+| File      | [application-9e4b1be91555bb72f5b28d9ee27bad4bba576a018eafdae8a452eef19c3e53e2.js](https://missionchief.co.uk/assets/application-9e4b1be91555bb72f5b28d9ee27bad4bba576a018eafdae8a452eef19c3e53e2.js) |
 | Server    | https://missionchief.co.uk                                                                                                                                                                           |
-| Time      | 2026-12-09T17:29:54.383Z                                                                                                                                                                             |
+| Time      | 2026-12-10T15:41:22.171Z                                                                                                                                                                             |
 
 ## CSS
 
 | Attribute | Value                                                                                                                                                                                                  |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| File      | [application-7d2d2838cd6a19d56953cecb475c9a5e6511edaa4e559c9e1cdb069f31f2237e.css](https://missionchief.co.uk/assets/application-7d2d2838cd6a19d56953cecb475c9a5e6511edaa4e559c9e1cdb069f31f2237e.css) |
+| File      | [application-f61e6bcfa0496f6bb6c20f70f40c25854581d5eda6b43d5d64d390009b5a3dc9.css](https://missionchief.co.uk/assets/application-f61e6bcfa0496f6bb6c20f70f40c25854581d5eda6b43d5d64d390009b5a3dc9.css) |
 | Server    | https://missionchief.co.uk                                                                                                                                                                             |
-| Time      | 2026-12-09T17:29:54.383Z                                                                                                                                                                               |
+| Time      | 2026-12-10T15:41:22.171Z                                                                                                                                                                               |
 
 ## Pretty-print
 

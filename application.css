@@ -16971,6 +16971,11 @@ body.dark .well.hospital-boost-active {
     position: relative;
     overflow-anchor: none;
 }
+#al_b_virtual_container {
+    min-height: 450px;
+    max-height: 850px;
+    height: auto;
+}
 .virtual-scroll-border {
     border: 1px solid #ccc;
 }
