@@ -7617,45 +7617,11 @@ function getVehicleTravelTime(e, t) {
     return vehiclesTravelTimeById.get(i);
 }
 function vehicleDistance(e, t, i, n, s, a, o) {
-    if (a > 0) return (vehicleDistanceDraw(t, i, e, a), !0);
-    let r;
-    if (1 != e)
-        return (
-            (r =
-                'https://osrm.missionchief.com/viaroute?loc=' +
-                t +
-                ',' +
-                i +
-                '&loc=' +
-                n +
-                ',' +
-                s),
-            $.get(r, function (a) {
-                if (
-                    (void 0 !== a.code &&
-                        'Ok' == a.code &&
-                        (0 == a.routes[0].distance ?
-                            (a.status = -1)
-                        :   ((a.route_summary = {}),
-                            (a.route_summary.total_time = a.routes[0].duration),
-                            (a.status = 200))),
-                    200 != a.status)
-                )
-                    return (
-                        vehicleDistanceLeitstellenspiel(e, t, i, n, s, o),
-                        !0
-                    );
-                var r = TIME_MODIFIER_NORMAL;
-                (void 0 !== o && 1 != o) || (r = TIME_MODIFIER_SONDERRECHTE);
-                var l = Math.round(a.route_summary.total_time * r);
-                (vehicleDistanceDirectTimeToObject(20, t, i, n, s, o) < l &&
-                    (l = vehicleDistanceDirectTimeToObject(30, t, i, n, s, o)),
-                    vehicleDistanceDraw(t, i, e, l),
-                    reload_table(300));
-            }),
-            !0
-        );
-    vehicleDistanceDirect(190, e, t, i, n, s, o);
+    return (
+        a > 0 ? (vehicleDistanceDraw(t, i, e, a), !0)
+        : 1 != e ? (vehicleDistanceLeitstellenspiel(e, t, i, n, s, o), !0)
+        : void vehicleDistanceDirect(190, e, t, i, n, s, o)
+    );
 }
 function vehicleDistanceLeitstellenspiel(
     direct_move,
