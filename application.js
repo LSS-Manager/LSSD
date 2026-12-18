@@ -7617,11 +7617,32 @@ function getVehicleTravelTime(e, t) {
     return vehiclesTravelTimeById.get(i);
 }
 function vehicleDistance(e, t, i, n, s, a, o) {
-    return (
-        a > 0 ? (vehicleDistanceDraw(t, i, e, a), !0)
-        : 1 != e ? (vehicleDistanceLeitstellenspiel(e, t, i, n, s, o), !0)
-        : void vehicleDistanceDirect(190, e, t, i, n, s, o)
-    );
+    if (a > 0) return (vehicleDistanceDraw(t, i, e, a), !0);
+    if (1 != e) {
+        const a = `https://routing.xyrality.com/street-ems/route/v1/driving/${i},${t};${s},${n}?overview=false`;
+        return (
+            $.get(a, function (a) {
+                const r = a.routes[0];
+                if (0 == r.distance)
+                    return (
+                        vehicleDistanceLeitstellenspiel(e, t, i, n, s, o),
+                        !0
+                    );
+                var l = TIME_MODIFIER_NORMAL;
+                (void 0 !== o && 1 != o) || (l = TIME_MODIFIER_SONDERRECHTE);
+                var c = Math.round(r.duration * l);
+                ((distance(t, i, n, s) / 1e3 / 20) * 60 * 60 <
+                    r.duration * TIME_MODIFIER_SONDERRECHTE &&
+                    (c = vehicleDistanceDirectTimeToObject(30, t, i, n, s, o)),
+                    vehicleDistanceDraw(t, i, e, c),
+                    reload_table(300));
+            }).fail(function () {
+                vehicleDistanceLeitstellenspiel(e, t, i, n, s, o);
+            }),
+            !0
+        );
+    }
+    vehicleDistanceDirect(190, e, t, i, n, s, o);
 }
 function vehicleDistanceLeitstellenspiel(
     direct_move,
